@@ -1,0 +1,278 @@
+{
+  "subjects": [
+    {
+      "id": "cpp",
+      "name": "Lập trình C++",
+      "category": "Công nghệ thông tin",
+      "icon": "ri-terminal-box-line",
+      "desc": "Biên dịch C++17 trực tuyến, chạy thử Input tự do hoặc chấm Test Case.",
+      "options": [
+        { "id": "cpp_sandbox", "label": "Sân chơi Code tự do (Sandbox)", "icon": "ri-code-s-slash-line" },
+        { "id": "cpp_challenge", "label": "Giải bài tập có Test Case", "icon": "ri-flask-line" }
+      ]
+    },
+    {
+      "id": "js",
+      "name": "JavaScript",
+      "category": "Công nghệ thông tin",
+      "icon": "ri-javascript-line",
+      "desc": "Thực thi JS trực tiếp trong luồng cô lập (chống treo lặp vô tận).",
+      "options": [
+        { "id": "js_sandbox", "label": "Sân chơi JS Sandbox", "icon": "ri-braces-line" },
+        { "id": "js_challenge", "label": "Giải bài tập thuật toán JS", "icon": "ri-check-double-line" }
+      ]
+    },
+    {
+      "id": "physics",
+      "name": "Vật lý",
+      "category": "Khoa học tự nhiên",
+      "icon": "ri-compasses-2-line",
+      "desc": "Giải bài tập định lượng có sai số chuẩn và luyện công thức cơ - điện - sóng.",
+      "options": [
+        { "id": "phy_lab", "label": "Phòng thí nghiệm ảo (Canvas)", "icon": "ri-pulse-line" },
+        { "id": "phy_calc", "label": "Tính toán định lượng (Sai số)", "icon": "ri-calculator-line" },
+        { "id": "phy_formula", "label": "Luyện công thức & Đơn vị SI", "icon": "ri-function-line" }
+      ]
+    },
+    {
+      "id": "chemistry",
+      "name": "Hóa học",
+      "category": "Khoa học tự nhiên",
+      "icon": "ri-flask-line",
+      "desc": "Cân bằng phương trình phản ứng tự động đếm nguyên tử và tính toán mol/pH.",
+      "options": [
+        { "id": "chem_periodic", "label": "Bảng tuần hoàn & Phản ứng nguyên tố", "icon": "ri-grid-line" },
+        { "id": "chem_lab", "label": "Bàn pha chế hóa chất", "icon": "ri-test-tube-line" },
+        { "id": "chem_balance", "label": "Cân bằng phương trình hóa học", "icon": "ri-scales-3-line" },
+        { "id": "chem_calc", "label": "Tính toán Mol & Nồng độ", "icon": "ri-calculator-line" }
+      ]
+    },
+    {
+      "id": "biology",
+      "name": "Sinh học",
+      "category": "Khoa học tự nhiên",
+      "icon": "ri-dna-line",
+      "desc": "Mô phỏng phiên mã ADN → mARN, dịch mã chuỗi axit amin và quy luật di truyền.",
+      "options": [
+        { "id": "bio_lab", "label": "Sơ đồ Giải phẫu & Mô hình 3D", "icon": "ri-body-scan-line" },
+        { "id": "bio_dogma", "label": "Phiên mã & Dịch mã (ADN → Protein)", "icon": "ri-dna-line" },
+        { "id": "bio_genetics", "label": "Bài tập Quy luật di truyền", "icon": "ri-node-tree" }
+      ]
+    },
+    {
+      "id": "english",
+      "name": "Tiếng Anh",
+      "category": "Ngoại ngữ",
+      "icon": "ri-english-input",
+      "desc": "Luyện nghe chép chính tả đa tốc độ và kiểm tra phát âm qua micro.",
+      "options": [
+        { "id": "en_dictation", "label": "Nghe & Chép chính tả", "icon": "ri-headphone-line" },
+        { "id": "en_speaking", "label": "Luyện phát âm (Micro)", "icon": "ri-mic-line" }
+      ]
+    },
+    {
+      "id": "chinese",
+      "name": "Tiếng Trung",
+      "category": "Ngoại ngữ",
+      "icon": "ri-translate",
+      "desc": "Luyện nghe chép chữ Hán kèm Pinyin và kiểm tra phát âm tiếng Phổ thông.",
+      "options": [
+        { "id": "zh_dictation", "label": "Nghe & Chép chính tả", "icon": "ri-headphone-line" },
+        { "id": "zh_speaking", "label": "Luyện phát âm (Micro)", "icon": "ri-mic-line" }
+      ]
+    },
+    {
+      "id": "japanese",
+      "name": "Tiếng Nhật",
+      "category": "Ngoại ngữ",
+      "icon": "ri-translate-2",
+      "desc": "Luyện phản xạ nghe câu giao tiếp và đọc phát âm chuẩn giọng bản xứ.",
+      "options": [
+        { "id": "ja_dictation", "label": "Nghe câu tiếng Nhật", "icon": "ri-volume-up-line" },
+        { "id": "ja_speaking", "label": "Luyện nói tiếng Nhật", "icon": "ri-speak-line" }
+      ]
+    }
+  ],
+  "exercises": {
+    "zh_dictation": [
+      {
+        "lang": "zh-CN",
+        "hint": "Chào hỏi cơ bản",
+        "pinyin": "Nǐ hǎo, hěn gāoxìng rènshi nǐ",
+        "text": "你好，很高兴认识你"
+      },
+      {
+        "lang": "zh-CN",
+        "hint": "Giới thiệu chuyên ngành",
+        "pinyin": "Wǒ shì ruǎnjiàn gōngchéng zhuānyè de xuéshēng",
+        "text": "我是软件工程专业的学生"
+      },
+      {
+        "lang": "zh-CN",
+        "hint": "Rủ đi thư viện",
+        "pinyin": "Jīntiān tiānqì hěn hǎo, wǒmen qù túshūguǎn ba",
+        "text": "今天天气很好，我们去图书馆吧"
+      }
+    ],
+    "zh_speaking": [
+      {
+        "lang": "zh-CN",
+        "hint": "Cảm ơn & Giao tiếp",
+        "pinyin": "Xièxie nǐ de bāngzhù",
+        "text": "谢谢你的帮助"
+      },
+      {
+        "lang": "zh-CN",
+        "hint": "Hỏi cách đọc từ mới",
+        "pinyin": "Qǐngwèn, zhège cí zěnme dú",
+        "text": "请问，这个词怎么读"
+      },
+      {
+        "lang": "zh-CN",
+        "hint": "Giới thiệu sở thích học tập",
+        "pinyin": "Wǒ zhèngzài xuéxí biānchéng hé Zhōngwén",
+        "text": "我正在学习编程和中文"
+      }
+    ],
+    "cpp_sandbox": {
+      "language": "cpp",
+      "starterCode": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b;\n    if (cin >> a >> b) {\n        cout << \"Tong = \" << a + b << endl;\n    }\n    return 0;\n}",
+      "sampleInput": "15 27"
+    },
+    "cpp_challenge": [
+      {
+        "title": "Bài 1: Kiểm tra số nguyên tố",
+        "language": "cpp",
+        "prompt": "Nhập vào số nguyên dương n. In ra YES nếu n là số nguyên tố, ngược lại in ra NO.",
+        "starterCode": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    // Viết code kiểm tra của bạn ở đây\n    return 0;\n}",
+        "testCases": [
+          { "input": "7", "expected": "YES" },
+          { "input": "1", "expected": "NO" },
+          { "input": "12", "expected": "NO" }
+        ]
+      }
+    ],
+    "js_sandbox": {
+      "language": "js",
+      "starterCode": "const line = readline();\nconst arr = line.split(\" \").map(Number);\nconst sum = arr.reduce((a, b) => a + b, 0);\nconsole.log(\"Tổng mảng:\", sum);",
+      "sampleInput": "10 20 30 40"
+    },
+    "js_challenge": [
+      {
+        "title": "Bài 1: Đảo ngược chuỗi",
+        "language": "js",
+        "prompt": "Đọc 1 dòng chuỗi từ readline() và in ra chuỗi đảo ngược của nó.",
+        "starterCode": "const s = readline();\n// In ra chuỗi đảo ngược bằng console.log()\n",
+        "testCases": [
+          { "input": "hello", "expected": "olleh" },
+          { "input": "DNC2026", "expected": "6202CND" }
+        ]
+      }
+    ],
+    "phy_calc": [
+      {
+        "topic": "Dao động điều hòa",
+        "prompt": "Một con lắc lò xo có độ cứng k = 100 N/m, vật nặng khối lượng m = 0,25 kg dao động điều hòa. Lấy π = 3,14. Tính chu kỳ dao động T (đơn vị: giây).",
+        "unit": "s",
+        "expected": 0.314,
+        "tolerance": 0.005,
+        "hint": "T = 2π · √(m / k)"
+      },
+      {
+        "topic": "Dòng điện không đổi",
+        "prompt": "Đặt hiệu điện thế U = 12 V vào hai đầu đoạn mạch gồm R1 = 4 Ω mắc nối tiếp R2 = 8 Ω. Tính công suất tỏa nhiệt trên toàn mạch (đơn vị: W).",
+        "unit": "W",
+        "expected": 12,
+        "tolerance": 0.05,
+        "hint": "R_tđ = R1 + R2; P = U² / R_tđ"
+      }
+    ],
+    "phy_formula": [
+      {
+        "question": "Công thức tính động năng của một vật có khối lượng m đang chuyển động với vận tốc v là:",
+        "options": ["Wđ = 1/2 · m · v²", "Wđ = m · g · h", "Wđ = m · v", "Wđ = 1/2 · k · x²"],
+        "answer": "Wđ = 1/2 · m · v²",
+        "unitInfo": "Đơn vị chuẩn trong hệ SI: Jun (J)"
+      },
+      {
+        "question": "Định luật Ôm cho toàn mạch có suất điện động E, điện trở trong r và điện trở ngoài R:",
+        "options": ["I = E / (R + r)", "I = E / (R - r)", "I = U / r", "I = E · (R + r)"],
+        "answer": "I = E / (R + r)",
+        "unitInfo": "Đơn vị cường độ dòng điện: Ampe (A)"
+      }
+    ],
+    "chem_balance": [
+      {
+        "title": "Phản ứng oxi hóa - khử (Sắt + Axit sunfuric đặc nóng)",
+        "reactants": ["Fe", "H2SO4"],
+        "products": ["Fe2(SO4)3", "SO2", "H2O"],
+        "hint": "Fe tăng từ 0 lên +3 (nhường 3e); S giảm từ +6 xuống +4 (nhận 2e)."
+      },
+      {
+        "title": "Đốt cháy hoàn toàn hiđrocacbon",
+        "reactants": ["C4H10", "O2"],
+        "products": ["CO2", "H2O"],
+        "hint": "Cân bằng C và H trước, sau đó nhân đôi toàn bộ hệ số nếu số nguyên tử O bị lẻ."
+      }
+    ],
+    "chem_calc": [
+      {
+        "topic": "Tính theo phương trình phản ứng",
+        "prompt": "Hòa tan hoàn toàn 5,6 gam Fe bằng dung dịch HCl dư. Tính thể tích khí H2 thoát ra ở điều kiện chuẩn 25°C, 1 bar (1 mol khí chiếm 24,79 lít). Biết M(Fe) = 56.",
+        "unit": "lít",
+        "expected": 2.479,
+        "tolerance": 0.02,
+        "hint": "n(Fe) = 5,6 / 56 = 0,1 mol → n(H2) = 0,1 mol → V = 0,1 × 24,79"
+      },
+      {
+        "topic": "Độ pH dung dịch",
+        "prompt": "Tính giá trị pH của dung dịch HCl có nồng độ mol 0,01 M (coi HCl điện li hoàn toàn).",
+        "unit": "pH",
+        "expected": 2,
+        "tolerance": 0.01,
+        "hint": "[H+] = 10⁻² M → pH = -log([H+])"
+      }
+    ],
+    "bio_dogma": [
+      {
+        "hint": "Mạch khuôn ADN gốc (chiều 3' → 5')",
+        "dna": "3' - TAC GGA CCT ATT - 5'",
+        "note": "Nguyên tắc bổ sung: A-U, T-A, G-C, C-G. Tra mã 3 chữ cái (VD: Met - Pro - Gly - Stop)."
+      },
+      {
+        "hint": "Đoạn gen mã hóa ngắn",
+        "dna": "3' - TAC AAA GCG ACT - 5'",
+        "note": "Chú ý bộ ba kết thúc UAA, UAG, UGA dịch thành Stop."
+      }
+    ],
+    "bio_genetics": [
+      {
+        "question": "Ở đậu Hà Lan, alen A quy định hạt vàng trội hoàn toàn so với alen a quy định hạt xanh. Phép lai Aa × Aa cho tỷ lệ kiểu hình ở đời con F1 là:",
+        "options": ["3 hạt vàng : 1 hạt xanh", "1 hạt vàng : 1 hạt xanh", "100% hạt vàng", "1 hạt vàng : 2 hạt xanh"],
+        "answer": "3 hạt vàng : 1 hạt xanh",
+        "explain": "F1 có tỷ lệ kiểu gen 1 AA : 2 Aa : 1 aa → 3 trội (A_) : 1 lặn (aa)."
+      },
+      {
+        "question": "Xét 2 cặp gen phân li độc lập, cơ thể có kiểu gen AaBb giảm phân bình thường tạo ra bao nhiêu loại giao tử?",
+        "options": ["4 loại (AB, Ab, aB, ab)", "2 loại (AB, ab)", "3 loại (AA, Aa, aa)", "1 loại (AaBb)"],
+        "answer": "4 loại (AB, Ab, aB, ab)",
+        "explain": "Số loại giao tử = 2ⁿ với n là số cặp gen dị hợp (2² = 4)."
+      }
+    ],
+    "en_dictation": [
+      { "lang": "en-US", "hint": "Chủ đề: Kỹ thuật phần mềm", "text": "Clean code always looks like it was written by someone who cares." },
+      { "lang": "en-US", "hint": "Chủ đề: Giải thuật", "text": "Premature optimization is the root of all evil in programming." }
+    ],
+    "en_speaking": [
+      { "lang": "en-US", "hint": "Giao tiếp phỏng vấn IT", "text": "I am currently a second year software engineering student." },
+      { "lang": "en-US", "hint": "Thảo luận kỹ thuật", "text": "Could you help me debug this memory leak issue?" }
+    ],
+    "ja_dictation": [
+      { "lang": "ja-JP", "hint": "Chào hỏi cơ bản", "text": "はじめまして、よろしくお願いします" },
+      { "lang": "ja-JP", "hint": "Hỏi đường / Địa điểm", "text": "すみません、図書館はどこですか" }
+    ],
+    "ja_speaking": [
+      { "lang": "ja-JP", "hint": "Giới thiệu bản thân", "text": "私はソフトウェア工学を勉強しています" }
+    ]
+  }
+}

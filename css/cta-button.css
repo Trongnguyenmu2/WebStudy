@@ -1,0 +1,71 @@
+/* =========================================================
+   NÚT KIỂU CTA GALLERY (Work at Wolverine ↗)
+   Dùng chung cho style.css và account.css
+   -> Link file này SAU các file CSS còn lại trong mỗi trang.
+   ========================================================= */
+.cta-btn {
+  --cta-bg: #ffffff;
+  --cta-bg-hover: #ffffff;
+  --cta-fg: #111111;
+  --cta-border: transparent;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 14px;
+  border: 1px solid var(--cta-border);
+  border-radius: 8px;
+  background: var(--cta-bg);
+  color: var(--cta-fg);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+/* Ghi đè button:hover / .btn:hover của hai file CSS cũ */
+.cta-btn:hover {
+  background: var(--cta-bg-hover);
+  color: var(--cta-fg);
+  border-color: var(--cta-border);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(17, 45, 78, 0.18);
+}
+.cta-btn:active { transform: scale(0.97); }
+.cta-btn:focus-visible { outline: 3px solid rgba(63, 114, 175, 0.4); outline-offset: 2px; }
+
+/* Biểu tượng mũi tên ↗ (tự đổi theo màu chữ) */
+.cta-btn.has-arrow::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  flex: none;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Biến thể cho nền sáng của trang bạn */
+.cta-btn.dark {
+  --cta-bg: #112D4E;
+  --cta-bg-hover: #3F72AF;
+  --cta-fg: #ffffff;
+}
+.cta-btn.outline {
+  --cta-bg: #ffffff;
+  --cta-bg-hover: #DBE2EF;
+  --cta-fg: #112D4E;
+  --cta-border: #C4D2E6;
+}
+.cta-btn.danger {
+  --cta-bg: #FEE2E2;
+  --cta-bg-hover: #DC2626;
+  --cta-fg: #DC2626;
+}
+.cta-btn.danger:hover { color: #ffffff; }

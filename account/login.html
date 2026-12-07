@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng nhập - Study Web</title>
+  <link rel="stylesheet" href="./account.css" />
+  <link rel="stylesheet" href="../css/cta-button.css" />
+</head>
+
+<body>
+
+  <div class="clip-transition-overlay" id="clipOverlay" aria-hidden="true">
+    <span class="clip-glow glow-a"></span>
+    <span class="clip-glow glow-b"></span>
+    <p class="clip-status-text" id="clipStatusText">Đang chuẩn bị không gian học tập...</p>
+    <div class="twin-arcs-stage">
+      <span class="twin-arc arc-top"></span>
+      <span class="twin-arc arc-bottom"></span>
+    </div>
+  </div>
+
+  <div class="container" id="container">
+    <!-- Form Đăng ký -->
+    <div class="form-container register-container">
+      <form id="registerForm">
+        <img src="../assets/logo.jpeg" alt="Study Web Logo" class="brand-badge" />
+        <h1>Tạo tài khoản</h1>
+        <span class="sub-hint">Lưu trữ đề thi & tài liệu học tập cá nhân</span>
+        <input type="text" id="regDisplayName" placeholder="Tên hiển thị (VD: Nguyễn)" />
+        <input type="text" id="regUsername" required placeholder="Tên đăng nhập..." />
+        <input type="password" id="regPassword" required placeholder="Mật khẩu (tối thiểu 4 ký tự)..." />
+        <button type="submit" id="regSubmitBtn">Đăng ký</button>
+        <div class="msg" id="regMsg"></div>
+        <span class="mobile-switch" id="mobileToLogin">Đã có tài khoản? Đăng nhập</span>
+      </form>
+    </div>
+
+    <!-- Form Đăng nhập -->
+    <div class="form-container login-container">
+      <form id="loginForm">
+        <img src="../assets/logo.jpeg" alt="Study Web Logo" class="brand-badge" />
+        <h1>Đăng nhập</h1>
+        <span class="sub-hint">Chào mừng bạn quay lại Study Web</span>
+        <input type="text" id="loginUsername" required placeholder="Tên đăng nhập..." />
+        <input type="password" id="loginPassword" required placeholder="Mật khẩu..." />
+        <button type="submit" id="loginSubmitBtn">Đăng nhập</button>
+        <div class="msg" id="loginMsg"></div>
+        <span class="mobile-switch" id="mobileToRegister">Chưa có tài khoản? Đăng ký ngay</span>
+      </form>
+    </div>
+
+    <!-- Panel trượt Overlay -->
+    <div class="overlay-container">
+      <div class="overlay">
+        <div class="overlay-panel overlay-left">
+          <h1 class="title">Chào mừng trở lại!</h1>
+          <p>Nếu bạn đã có tài khoản Study Web, hãy đăng nhập để tiếp tục ôn luyện.</p>
+          <button type="button" class="ghost" id="signInBtn">Đăng nhập →</button>
+        </div>
+
+        <div class="overlay-panel overlay-right">
+          <h1 class="title">Bắt đầu hành trình</h1>
+          <p>Chưa có tài khoản? Tạo nhanh tài khoản mới để mở khóa thư viện đề và phòng thí nghiệm ảo.</p>
+          <button type="button" class="ghost" id="signUpBtn">← Đăng ký</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { loginUser, registerUser, getCurrentUser } from "./auth.js";
+
+    // 1. Tạo Favicon bo tròn từ logo.jpeg
+    const imgForIcon = new Image();
+    imgForIcon.src = "../assets/logo.jpeg";
+    imgForIcon.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext("2d");
+      ctx.beginPath();
+      ctx.arc(32, 32, 32, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(imgForIcon, 0, 0, 64, 64);
+
+      const favicon = document.createElement("link");
+      favicon.rel = "icon";
+      favicon.href = canvas.toDataURL("image/png");
+      document.head.appendChild(favicon);
+    };
+
+    // 2. Xác định URL quay về sau khi đăng nhập (mặc định ../index.html)
+    const params = new URLSearchParams(window.location.search);
+    const rawRedirect = params.get("redirect");
+    const safeRedirect = (rawRedirect && rawRedirect.startsWith(window.location.origin))
+      ? rawRedirect
+      : "../index.html";
+
+    if (getCurrentUser() && params.get("preview") !== "1") {
+      window.location.replace(safeRedirect);
+    }
+
+    const clipOverlay = document.getElementById("clipOverlay");
+    const clipStatusText = document.getElementById("clipStatusText");
+    const cardEl = document.getElementById("container");
+    let transitioning = false;
+
+    // Timeline (tổng ~2.6s):
+    //  0ms    : thẻ nghiêng + thu nhỏ, nền tối dần, glow hồng
+    //  800ms  : hai mảnh xoay + dòng chữ xuất hiện
+    //  2100ms : nở sáng, nền chuyển sáng
+    //  2600ms : chuyển trang
+    const PREVIEW = params.get("preview") === "1";
+
+    function playClipAndRedirect(message = "Đang vào Study Web...") {
+      if (transitioning) return;
+      transitioning = true;
+      console.log("[login-effect] bắt đầu hiệu ứng");
+      clipStatusText.textContent = message;
+
+      cardEl.classList.add("is-leaving");
+      clipOverlay.classList.add("is-active");
+
+      setTimeout(() => clipOverlay.classList.add("is-settled"), 800);
+      setTimeout(() => clipOverlay.classList.add("is-exiting"), 2100);
+      setTimeout(() => {
+        if (PREVIEW) { window.location.reload(); return; }
+        window.location.replace(safeRedirect);
+      }, 2600);
+    }
+
+    // Xem thử hiệu ứng: mở login.html?preview=1 (không cần đăng nhập, tự lặp lại)
+    if (PREVIEW) setTimeout(() => playClipAndRedirect("Xem thử hiệu ứng..."), 600);
+
+    // Tên cũ vẫn được gọi ở dưới, giữ lại làm alias
+    const showSuccessAndRedirect = playClipAndRedirect;
+
+    // 3. Chuyển qua lại giữa Đăng nhập / Đăng ký
+    const containerEl = document.getElementById("container");
+    const showRegister = () => containerEl.classList.add("right-panel-active");
+    const showLogin = () => containerEl.classList.remove("right-panel-active");
+    document.getElementById("signUpBtn").addEventListener("click", showRegister);
+    document.getElementById("signInBtn").addEventListener("click", showLogin);
+    document.getElementById("mobileToRegister").addEventListener("click", showRegister);
+    document.getElementById("mobileToLogin").addEventListener("click", showLogin);
+
+    // 5. Xử lý Đăng nhập
+    const loginMsg = document.getElementById("loginMsg");
+    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+    document.getElementById("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      loginMsg.className = "msg";
+      loginMsg.textContent = "Đang kiểm tra...";
+      loginSubmitBtn.disabled = true;
+      try {
+        const u = document.getElementById("loginUsername").value;
+        const p = document.getElementById("loginPassword").value;
+        await loginUser(u, p);
+        showSuccessAndRedirect("Đăng nhập thành công! Đang vào Study Web...");
+      } catch (err) {
+        loginSubmitBtn.disabled = false;
+        loginMsg.className = "msg err";
+        loginMsg.textContent = err.message;
+      }
+    };
+
+    // 6. Xử lý Đăng ký
+    const regMsg = document.getElementById("regMsg");
+    const regSubmitBtn = document.getElementById("regSubmitBtn");
+    document.getElementById("registerForm").onsubmit = async (e) => {
+      e.preventDefault();
+      regMsg.className = "msg";
+      regMsg.textContent = "Đang tạo tài khoản...";
+      regSubmitBtn.disabled = true;
+      try {
+        const d = document.getElementById("regDisplayName").value;
+        const u = document.getElementById("regUsername").value;
+        const p = document.getElementById("regPassword").value;
+        await registerUser(d, u, p);
+        showSuccessAndRedirect("Tạo tài khoản thành công! Đang vào Study Web...");
+      } catch (err) {
+        regSubmitBtn.disabled = false;
+        regMsg.className = "msg err";
+        regMsg.textContent = err.message;
+      }
+    };
+  </script>
+</body>
+
+</html>

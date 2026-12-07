@@ -1,0 +1,113 @@
+{
+  "reagents": [
+    { "id": "HCl", "formula": "HCl", "name": "Axit clohiđric", "group": "Axit", "color": "rgba(226, 232, 240, 0.25)", "isSolid": false },
+    { "id": "H2SO4", "formula": "H2SO4", "name": "Axit sunfuric loãng", "group": "Axit", "color": "rgba(226, 232, 240, 0.25)", "isSolid": false },
+    { "id": "NaOH", "formula": "NaOH", "name": "Natri hiđroxit", "group": "Bazơ", "color": "rgba(226, 232, 240, 0.25)", "isSolid": false },
+    { "id": "Ba(OH)2", "formula": "Ba(OH)2", "name": "Bari hiđroxit", "group": "Bazơ", "color": "rgba(226, 232, 240, 0.25)", "isSolid": false },
+    { "id": "CuSO4", "formula": "CuSO4", "name": "Đồng(II) sunfat", "group": "Muối", "color": "rgba(56, 189, 248, 0.55)", "isSolid": false },
+    { "id": "AgNO3", "formula": "AgNO3", "name": "Bạc nitrat", "group": "Muối", "color": "rgba(226, 232, 240, 0.25)", "isSolid": false },
+    { "id": "Na2CO3", "formula": "Na2CO3", "name": "Natri cacbonat", "group": "Muối", "color": "rgba(226, 232, 240, 0.25)", "isSolid": false },
+    { "id": "Fe", "formula": "Fe", "name": "Đinh sắt", "group": "Kim loại", "color": "#64748b", "isSolid": true },
+    { "id": "Zn", "formula": "Zn", "name": "Viên kẽm", "group": "Kim loại", "color": "#94a3b8", "isSolid": true },
+    { "id": "Cu", "formula": "Cu", "name": "Lá đồng", "group": "Kim loại", "color": "#d97706", "isSolid": true },
+    { "id": "Phenol", "formula": "Phenolphtalein", "name": "Thuốc thử Phenolphtalein", "group": "Chỉ thị", "color": "rgba(226, 232, 240, 0.2)", "isSolid": false }
+  ],
+  "reactions": [
+    {
+      "pair": ["NaOH", "Phenol"],
+      "equation": "NaOH + Phenolphtalein → Dung dịch hóa hồng",
+      "phenomenon": "Dung dịch không màu chuyển sang màu hồng cánh sen đặc trưng của môi trường bazơ.",
+      "liquidColor": "rgba(236, 72, 153, 0.68)",
+      "precipitate": null,
+      "gas": false
+    },
+    {
+      "pair": ["Ba(OH)2", "Phenol"],
+      "equation": "Ba(OH)2 + Phenolphtalein → Dung dịch hóa hồng",
+      "phenomenon": "Dung dịch chuyển sang màu hồng đậm do ion OH⁻ trong dung dịch.",
+      "liquidColor": "rgba(236, 72, 153, 0.72)",
+      "precipitate": null,
+      "gas": false
+    },
+    {
+      "pair": ["CuSO4", "NaOH"],
+      "equation": "CuSO4 + 2NaOH → Cu(OH)2↓ + Na2SO4",
+      "phenomenon": "Xuất hiện kết tủa keo màu xanh lam Cu(OH)₂ lắng dần xuống đáy cốc, dung dịch nhạt màu xanh.",
+      "liquidColor": "rgba(226, 232, 240, 0.25)",
+      "precipitate": { "color": "#2563eb", "label": "Kết tủa Cu(OH)₂ (xanh lam)" },
+      "gas": false
+    },
+    {
+      "pair": ["CuSO4", "Ba(OH)2"],
+      "equation": "CuSO4 + Ba(OH)2 → Cu(OH)2↓ + BaSO4↓",
+      "phenomenon": "Tạo đồng thời hai kết tủa màu xanh lơ (Cu(OH)₂) và trắng (BaSO₄) lắng đáy.",
+      "liquidColor": "rgba(226, 232, 240, 0.2)",
+      "precipitate": { "color": "#60a5fa", "label": "Kết tủa kép Cu(OH)₂ + BaSO₄" },
+      "gas": false
+    },
+    {
+      "pair": ["H2SO4", "Ba(OH)2"],
+      "equation": "H2SO4 + Ba(OH)2 → BaSO4↓ + 2H2O",
+      "phenomenon": "Phản ứng trung hòa tạo kết tủa trắng mịn BaSO₄ không tan trong axit.",
+      "liquidColor": "rgba(226, 232, 240, 0.25)",
+      "precipitate": { "color": "#f8fafc", "label": "Kết tủa trắng BaSO₄" },
+      "gas": false
+    },
+    {
+      "pair": ["HCl", "AgNO3"],
+      "equation": "HCl + AgNO3 → AgCl↓ + HNO3",
+      "phenomenon": "Xuất hiện kết tủa trắng vón cục AgCl lắng xuống đáy ống nghiệm.",
+      "liquidColor": "rgba(226, 232, 240, 0.25)",
+      "precipitate": { "color": "#f1f5f9", "label": "Kết tủa trắng AgCl" },
+      "gas": false
+    },
+    {
+      "pair": ["HCl", "Na2CO3"],
+      "equation": "2HCl + Na2CO3 → 2NaCl + CO2↑ + H2O",
+      "phenomenon": "Sủi bọt khí không màu CO₂ thoát ra mạnh từ trong lòng dung dịch.",
+      "liquidColor": "rgba(226, 232, 240, 0.25)",
+      "precipitate": null,
+      "gas": true
+    },
+    {
+      "pair": ["H2SO4", "Na2CO3"],
+      "equation": "H2SO4 + Na2CO3 → Na2SO4 + CO2↑ + H2O",
+      "phenomenon": "Sủi bọt khí CO₂ mạnh, dung dịch sau phản ứng trong suốt.",
+      "liquidColor": "rgba(226, 232, 240, 0.25)",
+      "precipitate": null,
+      "gas": true
+    },
+    {
+      "pair": ["HCl", "Zn"],
+      "equation": "Zn + 2HCl → ZnCl2 + H2↑",
+      "phenomenon": "Viên kẽm tan dần, bọt khí hiđro (H₂) bám quanh bề mặt kim loại và thoát lên.",
+      "liquidColor": "rgba(226, 232, 240, 0.28)",
+      "precipitate": null,
+      "gas": true
+    },
+    {
+      "pair": ["H2SO4", "Fe"],
+      "equation": "Fe + H2SO4 → FeSO4 + H2↑",
+      "phenomenon": "Sắt tan dần tạo bọt khí H₂, dung dịch chuyển sang màu xanh lục nhạt của muối Fe(II).",
+      "liquidColor": "rgba(74, 222, 128, 0.32)",
+      "precipitate": null,
+      "gas": true
+    },
+    {
+      "pair": ["CuSO4", "Fe"],
+      "equation": "Fe + CuSO4 → FeSO4 + Cu↓",
+      "phenomenon": "Kim loại đồng màu đỏ bám ngoài đinh sắt; màu xanh lam của CuSO₄ nhạt dần sang lục nhạt.",
+      "liquidColor": "rgba(74, 222, 128, 0.35)",
+      "precipitate": { "color": "#ea580c", "label": "Kim loại Cu đỏ bám & lắng đáy" },
+      "gas": false
+    },
+    {
+      "pair": ["AgNO3", "Cu"],
+      "equation": "Cu + 2AgNO3 → Cu(NO3)2 + 2Ag↓",
+      "phenomenon": "Tinh thể bạc trắng xám bám lên lá đồng, dung dịch không màu chuyển sang xanh lam.",
+      "liquidColor": "rgba(56, 189, 248, 0.55)",
+      "precipitate": { "color": "#cbd5e1", "label": "Bạc kim loại (Ag) kết tủa" },
+      "gas": false
+    }
+  ]
+}

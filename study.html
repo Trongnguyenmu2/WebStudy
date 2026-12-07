@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Làm bài tập - Study Web</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/cta-button.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&family=Newsreader:wght@300;400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./css/aether.css">
+    <link rel="stylesheet" href="./css/aether-app.css">
+</head>
+
+<body class="ae">
+  <header class="ae-nav">
+    <a class="ae-brand" href="./index.html#lib"><img src="./assets/logo.jpeg" alt="" class="brand-logo-img"> Study Web</a>
+    <nav class="ae-links">
+      <a class="nav on" href="./index.html#lib">Thư viện đề</a>
+      <a class="nav" href="./index.html#add">Thêm đề</a>
+      <a class="nav" href="./practice.html">Thực hành</a>
+      <a class="nav" href="./support.html">Hỗ trợ</a>
+      <a class="nav" id="navUser" href="./account/vault.html">Kho của bạn</a>
+      <a class="nav" id="navLogout" href="#logout">Đăng xuất</a>
+    </nav>
+  </header>
+
+    <div class="app">
+        <main>
+            <a class="back" href="./index.html#lib"><i class="ri-arrow-left-line"></i> Thư viện đề</a>
+            <div class="head">
+                <div>
+                    <h1 id="deckTitle">Đang tải bộ đề...</h1>
+                    <p id="deckMeta"></p>
+                </div>
+            </div>
+
+            <div class="study">
+                <div>
+                    <div id="quizContainer"></div>
+                    <div class="actions">
+                        <button id="retryWrongBtn" style="display: none;">Chỉ làm lại các câu sai</button>
+                    </div>
+                    <div id="resultOutput"></div>
+                </div>
+
+                <aside class="panel">
+                    <div class="card timer">
+                        <span>Còn lại</span>
+                        <strong id="timerDisplay">10:00</strong>
+                    </div>
+                    <div class="card">
+                        <div class="nums" id="qNums"></div>
+                    </div>
+                    <div class="card">
+                        <div class="mini">Số phút <input type="number" id="minutesInput" value="10" min="1" max="180">
+                        </div>
+                        <div class="mini-actions">
+                            <button id="resetTimerBtn">Đặt lại</button>
+                            <button id="shuffleBtn">Trộn</button>
+                        </div>
+                    </div>
+                    <button id="submitBtn">Nộp bài &amp; Chấm điểm</button>
+                </aside>
+            </div>
+        </main>
+    </div>
+
+    <script type="module" src="./js/pages/study.js"></script>
+  <script type="module">
+    import { initTopNav } from "./js/core/topnav.js";
+    initTopNav();
+  </script>
+</body>
+
+</html>

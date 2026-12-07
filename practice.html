@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Phòng Thực Hành - Study Web</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/cta-button.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&family=Newsreader:wght@300;400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./css/aether.css">
+    <link rel="stylesheet" href="./css/aether-app.css">
+
+    <!-- Thư viện tô màu cú pháp CodeMirror -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+
+    <style>
+        .subject-card {
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.15s;
+        }
+
+        .subject-card:hover {
+            transform: translateY(-2px);
+            border-color: #2563eb;
+        }
+
+        .back-btn {
+            background: transparent;
+            color: #60a5fa;
+            padding: 4px 0;
+            margin-bottom: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.95rem;
+        }
+
+        .back-btn:hover {
+            background: transparent;
+            text-decoration: underline;
+        }
+
+        .option-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 16px 0 20px;
+        }
+
+        .option-btn {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .option-btn:hover {
+            background: #cbd5e1;
+        }
+
+        .option-btn.active {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        /* Thanh tìm kiếm & bộ lọc ngành */
+        .search-toolbar {
+            margin: 16px 0 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .search-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-box>i.ri-search-line {
+            position: absolute;
+            left: 14px;
+            color: #94a3b8;
+            font-size: 1.1rem;
+            pointer-events: none;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 11px 40px 11px 42px;
+            border-radius: 10px;
+            font-size: 0.98rem;
+        }
+
+        .search-clear-btn {
+            position: absolute;
+            right: 10px;
+            background: transparent;
+            color: #94a3b8;
+            padding: 4px 6px;
+            display: none;
+        }
+
+        .search-clear-btn:hover {
+            color: #ffffff;
+            background: rgba(148, 163, 184, 0.15);
+        }
+
+        .cat-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .cat-btn {
+            background: rgba(148, 163, 184, 0.14);
+            color: #cbd5e1;
+            padding: 6px 13px;
+            border-radius: 99px;
+            font-size: 0.85rem;
+        }
+
+        .cat-btn:hover {
+            background: rgba(148, 163, 184, 0.25);
+        }
+
+        .cat-btn.active {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        /* Kết quả tìm kiếm trực tiếp */
+        .direct-box {
+            margin-bottom: 24px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: rgba(37, 99, 235, 0.08);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .direct-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .direct-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            cursor: pointer;
+            transition: border-color 0.15s, transform 0.12s;
+        }
+
+        .direct-item:hover {
+            border-color: #3b82f6;
+            transform: translateX(3px);
+        }
+
+        /* Tùy chỉnh khung CodeMirror */
+        .CodeMirror {
+            height: 330px;
+            border-radius: 8px;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            font-family: "Cascadia Code", Consolas, monospace;
+            font-size: 14.5px;
+            line-height: 1.55;
+        }
+    </style>
+</head>
+
+<body class="ae">
+  <header class="ae-nav">
+    <a class="ae-brand" href="./index.html#lib"><img src="./assets/logo.jpeg" alt="" class="brand-logo-img"> Study Web</a>
+    <nav class="ae-links">
+      <a class="nav" href="./index.html#lib">Thư viện đề</a>
+      <a class="nav" href="./index.html#add">Thêm đề</a>
+      <a class="nav on" href="./practice.html">Thực hành</a>
+      <a class="nav" href="./support.html">Hỗ trợ</a>
+      <a class="nav" id="navUser" href="./account/vault.html">Kho của bạn</a>
+      <a class="nav" id="navLogout" href="#logout">Đăng xuất</a>
+    </nav>
+  </header>
+
+    <div class="app">
+        <main>
+            <!-- KHUNG 1: TÌM KIẾM & CHỌN MÔN HỌC -->
+            <section id="subjectSelectView">
+                <div class="head">
+                    <div>
+                        <h1>Phòng thực hành chuyên ngành</h1>
+                        <p>Tìm nhanh bài tập hoặc chọn môn học để mở không gian luyện tập.</p>
+                    </div>
+                </div>
+
+                <div class="search-toolbar">
+                    <div class="search-box">
+                        <i class="ri-search-line"></i>
+                        <input type="text" id="practiceSearchInput"
+                            placeholder="Tìm theo môn (VD: Hóa, Tiếng Trung) hoặc tìm trực tiếp bài tập (VD: cân bằng, ADN, số nguyên tố, nghe)...">
+                        <button type="button" id="clearSearchBtn" class="search-clear-btn" title="Xóa tìm kiếm">
+                            <i class="ri-close-line"></i>
+                        </button>
+                    </div>
+                    <div id="categoryFilters" class="cat-filters"></div>
+                </div>
+
+                <!-- KẾT QUẢ TÌM TRỰC TIẾP (CÔNG CỤ & BÀI TẬP) -->
+                <div id="directResultsBox" class="direct-box" style="display: none;">
+                    <strong style="font-size: 0.92rem; color: #93c5fd;">
+                        <i class="ri-flashlight-line"></i> Truy cập nhanh công cụ &amp; bài tập khớp từ khóa:
+                    </strong>
+                    <div id="directResultsList" class="direct-list"></div>
+                </div>
+
+                <!-- DANH SÁCH THẺ MÔN HỌC -->
+                <div id="subjectGrid" class="grid"></div>
+                <p id="emptySubjectMsg" style="display: none; color: #94a3b8; margin-top: 12px;">
+                    Không tìm thấy môn học nào khớp với từ khóa của bạn.
+                </p>
+            </section>
+
+            <!-- KHUNG 2: KHÔNG GIAN THỰC HÀNH FULL MÀN HÌNH CỦA MÔN ĐÃ CHỌN -->
+            <section id="practiceWorkspaceView" style="display: none;">
+                <button type="button" id="backToSubjectsBtn" class="back-btn">
+                    <i class="ri-arrow-left-line"></i> Quay lại danh sách môn
+                </button>
+
+                <div class="head">
+                    <div>
+                        <span id="workspaceBadge" class="chip"></span>
+                        <h1 id="workspaceTitle" style="margin-top: 6px;"></h1>
+                        <p id="workspaceDesc"></p>
+                    </div>
+                </div>
+
+                <div id="optionTabs" class="option-tabs"></div>
+                <div id="toolContainer" class="card"></div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="./js/pages/practice.js"></script>
+  <script type="module">
+    import { initTopNav } from "./js/core/topnav.js";
+    initTopNav();
+  </script>
+</body>
+
+</html>

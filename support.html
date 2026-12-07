@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hỗ trợ &amp; Đề xuất - Study Web</title>
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/cta-button.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&family=Newsreader:wght@300;400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/aether.css">
+  <link rel="stylesheet" href="./css/aether-app.css">
+  <style>
+    .sug-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 12px 0;
+      border-bottom: 1px solid #e2e8f0;
+      gap: 12px;
+    }
+    .sug-item:last-child {
+      border-bottom: none;
+    }
+  </style>
+</head>
+
+<body class="ae">
+  <header class="ae-nav">
+    <a class="ae-brand" href="./index.html#lib"><img src="./assets/logo.jpeg" alt="" class="brand-logo-img"> Study Web</a>
+    <nav class="ae-links">
+      <a class="nav" href="./index.html#lib">Thư viện đề</a>
+      <a class="nav" href="./index.html#add">Thêm đề</a>
+      <a class="nav" href="./practice.html">Thực hành</a>
+      <a class="nav on" href="./support.html">Hỗ trợ</a>
+      <a class="nav" id="navUser" href="./account/vault.html">Kho của bạn</a>
+      <a class="nav" id="navLogout" href="#logout">Đăng xuất</a>
+    </nav>
+  </header>
+
+  <div class="app">
+    <main>
+      <div class="head">
+        <div>
+          <h1>Hỗ trợ &amp; Đề xuất</h1>
+          <p>Góp ý tính năng mới, báo lỗi hệ thống hoặc đề xuất mở thêm môn học.</p>
+        </div>
+      </div>
+
+      <div class="two">
+        <!-- CỘT 1: FORM GỬI ĐỀ XUẤT -->
+        <div class="card">
+          <h2><i class="ri-lightbulb-line"></i> Gửi đề xuất mới</h2>
+          <p style="font-size: 0.9rem; color: #64748b; margin-bottom: 12px;">
+            Chọn phân loại và mô tả chi tiết nhu cầu của bạn bên dưới.
+          </p>
+          <select id="sugType" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; margin-bottom: 10px;">
+            <option value="Thêm môn học mới">Thêm môn học mới (Python, SQL, Tiếng Trung...)</option>
+            <option value="Thêm kiểu thực hành">Thêm công cụ / kiểu bài thực hành mới</option>
+            <option value="Góp ý giao diện">Góp ý cải thiện giao diện</option>
+            <option value="Báo lỗi hệ thống">Báo lỗi kỹ thuật</option>
+          </select>
+          <textarea id="sugInput" rows="5" placeholder="Nhập nội dung đề xuất hoặc mô tả lỗi..."></textarea>
+          <button id="sendSugBtn" style="margin-top: 12px; width: 100%;">
+            <i class="ri-send-plane-fill"></i> Gửi đề xuất
+          </button>
+        </div>
+
+        <!-- CỘT 2: DANH SÁCH ĐỀ XUẤT ĐÃ GHI NHẬN -->
+        <div class="card">
+          <h2><i class="ri-chat-check-line"></i> Danh sách đã gửi</h2>
+          <div id="sugList">Chưa có đề xuất nào.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="./js/pages/support.js"></script>
+  <script type="module">
+    import { initTopNav } from "./js/core/topnav.js";
+    initTopNav();
+  </script>
+</body>
+
+</html>

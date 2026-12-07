@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Web</title>
+  <link rel="icon" href="./assets/logo.jpeg">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&family=Newsreader:wght@300;400&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/cta-button.css" />
+  <link rel="stylesheet" href="./css/aether.css">
+</head>
+
+<body class="ae">
+  <header class="ae-nav">
+    <a class="ae-brand" href="#lib"><img src="./assets/logo.jpeg" alt="" class="brand-logo-img"> Study Web</a>
+    <nav class="ae-links">
+      <a class="nav" id="navLib" href="#lib">Thư viện đề</a>
+      <a class="nav" id="navAdd" href="#add">Thêm đề</a>
+      <a class="nav" href="./practice.html">Thực hành</a>
+      <a class="nav" href="./support.html">Hỗ trợ</a>
+      <a class="nav" id="navUser" href="./account/vault.html">Kho của bạn</a>
+      <a class="nav" id="navLogout" href="#logout">Đăng xuất</a>
+    </nav>
+  </header>
+
+  <main class="ae-main">
+    <!-- TRANG 1: THƯ VIỆN -->
+    <section class="view" id="viewLib">
+      <div class="ae-hero">
+        <h1><span class="serif">Ôn luyện thông minh,</span><br>học hiệu quả hơn</h1>
+        <p>Làm đề có đồng hồ, chấm điểm tự động và ôn lại đúng những câu bạn làm sai.</p>
+        <div class="ae-cta-row">
+          <a class="ae-btn" href="#add">Thêm bộ đề</a>
+          <a class="ae-btn" href="./practice.html">Vào phòng thực hành</a>
+        </div>
+
+        <div class="ae-frame">
+          <div class="ae-frame-head">
+            <div>
+              <h2>Thư viện đề</h2>
+              <p>Chọn một bộ đề để bắt đầu làm bài. <small id="deckCount"></small></p>
+            </div>
+            <div class="library-search-box">
+              <i class="ri-search-line"></i>
+              <input type="text" id="deckSearchInput" placeholder="Tìm bộ đề hoặc môn học...">
+            </div>
+          </div>
+          <div id="savedDecksList" class="grid"></div>
+        </div>
+      </div>
+
+      <div class="ae-split">
+        <div class="ae-sky">
+          <div class="ae-float">
+            <span>Đồng hồ làm bài</span>
+            <strong>10:00</strong>
+            <em>tự chọn 1 – 180 phút</em>
+          </div>
+        </div>
+        <div>
+          <h2 class="ae-h2">Mọi thứ bạn cần để<br>ôn một bộ đề</h2>
+          <ol class="ae-steps">
+            <li>
+              <div><strong>Thêm đề</strong>
+                <p>Dán văn bản hoặc mở file .json có sẵn.</p>
+              </div><span>001</span>
+            </li>
+            <li>
+              <div><strong>Làm bài</strong>
+                <p>Đặt giờ, trộn thứ tự câu hỏi, theo dõi câu đã làm.</p>
+              </div><span>002</span>
+            </li>
+            <li>
+              <div><strong>Chấm điểm</strong>
+                <p>Nộp bài và xem đáp án kèm giải thích.</p>
+              </div><span>003</span>
+            </li>
+            <li>
+              <div><strong>Làm lại câu sai</strong>
+                <p>Chỉ ôn lại những câu bạn đã trả lời sai.</p>
+              </div><span>004</span>
+            </li>
+          </ol>
+          <a class="ae-btn" href="./practice.html">Khám phá phòng thực hành</a>
+        </div>
+      </div>
+
+      <div class="ae-beige">
+        <h2 class="ae-h2">Học gọn.<br><b>Nhớ lâu hơn.</b></h2>
+        <div class="ae-three">
+          <div><i class="ri-timer-line"></i><strong>Làm như thi thật</strong>
+            <p>Đặt số phút riêng cho từng lần làm bài.</p>
+          </div>
+          <div><i class="ri-shuffle-line"></i><strong>Không học vẹt</strong>
+            <p>Trộn thứ tự câu hỏi mỗi lần làm lại.</p>
+          </div>
+          <div><i class="ri-repeat-line"></i><strong>Ôn đúng chỗ yếu</strong>
+            <p>Tạo lượt làm mới chỉ gồm các câu sai.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="ae-end">
+        <h2 class="ae-h2">Sẵn sàng bắt đầu ôn luyện?</h2>
+        <a class="ae-btn" href="#add">Thêm bộ đề đầu tiên</a>
+      </div>
+    </section>
+
+    <!-- TRANG 2: THÊM ĐỀ -->
+    <section class="view" id="viewAdd">
+      <div class="ae-pagehead">
+        <h1>Thêm đề</h1>
+        <p>Tạo từ văn bản thô hoặc mở file .json có sẵn.</p>
+      </div>
+      <div class="two">
+        <div class="card">
+          <h2>Từ văn bản</h2>
+          <input type="file" id="txtInput" accept=".txt,.docx,.md">
+          <textarea id="rawInput" rows="8" placeholder="Hoặc dán nội dung câu hỏi vào đây..."></textarea>
+          <div class="field-row">
+            <input type="text" id="deckTitle" placeholder="Tên bộ đề (VD: Con trỏ C++)">
+            <input type="text" id="deckCategory" placeholder="Môn học (VD: C++)">
+          </div>
+          <button id="createDeckBtn" class="ae-btn" style="margin-top: 12px;">Phân tích &amp; lưu vào thư viện</button>
+        </div>
+
+        <div class="card">
+          <h2>Từ file .json</h2>
+          <input type="file" id="jsonDeckInput" accept=".json">
+          <pre id="previewOutput">Chưa nạp bộ đề nào...</pre>
+          <button id="startStudyBtn" class="ae-btn" style="display: none; margin-top: 12px;">Bắt đầu làm bài</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="sw-arch-footer">
+    <!-- 1. Banner đồ họa chữ đồng tâm (vẽ 1 lần ra ảnh tĩnh, xoay mượt bằng GPU) -->
+    <div class="sw-radial-stage" aria-hidden="true">
+      <img id="swRadialImg" class="sw-radial-img" alt="" />
+      <div class="sw-radial-fade"></div>
+    </div>
+
+    <!-- 2. Thân Footer 3 cột -->
+    <div class="sw-arch-main">
+      <div class="sw-arch-brand-col">
+        <div class="sw-arch-logo-row">
+          <img src="./assets/logo.jpeg" alt="Study Web" class="sw-arch-logo" />
+          <div class="sw-arch-title">STUDY WEB<br />ARCHITECTURE</div>
+        </div>
+        <p class="sw-arch-desc">
+          Mở rộng giới hạn lưu trữ đám mây từ 3GB lên <strong>5GB (Gói Pro)</strong>. Để lại liên hệ để Admin kích hoạt.
+        </p>
+        <form class="sw-arch-form" id="footerProForm">
+          <input type="text" id="footerProInput" placeholder="Email / Zalo hoặc lời nhắn..." required
+            autocomplete="off" />
+          <button type="submit" class="sw-key-btn" id="footerProSubmit">ĐĂNG KÝ</button>
+          <button type="button" class="sw-key-btn sw-key-btn-alt" id="footerProPlanBtn">GÓI PRO</button>
+        </form>
+        <div class="sw-arch-form-msg" id="footerProMsg"></div>
+      </div>
+
+      <div class="sw-arch-nav-cols">
+        <div class="sw-arch-col">
+          <span class="sw-arch-col-label">Tài nguyên</span>
+          <a href="#lib">THƯ VIỆN ĐỀ</a>
+          <a href="#add">THÊM ĐỀ MỚI</a>
+          <a href="./practice.html">PHÒNG THỰC HÀNH</a>
+          <a href="./account/vault.html">KHO LƯU TRỮ CÁ NHÂN</a>
+        </div>
+
+        <div class="sw-arch-col">
+          <span class="sw-arch-col-label">Hệ thống</span>
+          <a href="./support.html">HỖ TRỢ & HƯỚNG DẪN</a>
+          <a href="./account/vault.html">GÓI DUNG LƯỢNG (3GB / 5GB)</a>
+          <a href="./account/admin.html" id="footerAdminLink" hidden>QUẢN TRỊ ADMIN</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Thanh đáy bản quyền -->
+    <div class="sw-arch-bottom">
+      <span>© 2026 STUDY WEB</span>
+      <div class="sw-arch-bottom-right">
+        <span class="sw-arch-badge">LEARN MORE</span>
+        <span>BUILT BY NGUYỄN</span>
+        <button type="button" class="sw-top-btn" id="footerBackTop" title="Lên đầu trang">↑</button>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/pages/index.js"></script>
+  <script type="module">
+    import { getCurrentUser, getCurrentUserAsync } from "./account/auth.js";
+
+    const footerAdminLink = document.getElementById("footerAdminLink");
+    const revealAdmin = (u) => {
+      if (footerAdminLink && u?.role === "admin") footerAdminLink.hidden = false;
+    };
+    revealAdmin(getCurrentUser());
+    getCurrentUserAsync().then(revealAdmin);
+
+    document.getElementById("footerBackTop")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      document.documentElement.scrollTo({ top: 0, behavior: "smooth" });
+      document.body.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    const proForm = document.getElementById("footerProForm");
+    const proInput = document.getElementById("footerProInput");
+    const proMsg = document.getElementById("footerProMsg");
+    const proSubmit = document.getElementById("footerProSubmit");
+
+    document.getElementById("footerProPlanBtn")?.addEventListener("click", () => {
+      if (!proMsg) return;
+      proMsg.className = "sw-arch-form-msg";
+      proMsg.textContent = "Gói Thường: 3GB • Gói Pro: 5GB lưu trữ Google Drive • Admin: Không giới hạn.";
+    });
+
+    proForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const contact = proInput?.value.trim();
+      if (!contact) return;
+
+      proMsg.className = "sw-arch-form-msg";
+      proMsg.textContent = "Đang gửi yêu cầu nâng cấp Pro...";
+      if (proSubmit) proSubmit.disabled = true;
+
+      try {
+        const res = await fetch("/api/auth/request-pro", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ contact }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Không thể gửi yêu cầu.");
+
+        proMsg.className = "sw-arch-form-msg is-ok";
+        proMsg.textContent = data.message || "Đã gửi yêu cầu lên Pro (5GB)! Admin sẽ kích hoạt sớm.";
+        proInput.value = "";
+      } catch (err) {
+        proMsg.className = "sw-arch-form-msg is-err";
+        proMsg.textContent = err.message;
+      } finally {
+        if (proSubmit) proSubmit.disabled = false;
+      }
+    });
+
+    // Vẽ vòng chữ đồng tâm 1 LẦN DUY NHẤT ra ảnh tĩnh, chỉ xoay khi xuất hiện trong khung nhìn
+    const radialImg = document.getElementById("swRadialImg");
+    if (radialImg) {
+      const size = 720;
+      const scale = size / 960;
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext("2d");
+      const phrase = "STUDY WEB • THE CONTENT ARCHITECTURE • KNOWLEDGE VAULT • ";
+
+      ctx.scale(scale, scale);
+      ctx.translate(480, 480);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      const rings = [140, 180, 220, 260, 300, 340, 380, 420];
+      rings.forEach((r, idx) => {
+        const fontSize = Math.max(8.5, 13 - idx * 0.55);
+        ctx.font = `600 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        ctx.fillStyle =
+          idx < 4
+            ? `rgba(244, 243, 239, ${0.86 - idx * 0.12})`
+            : `rgba(28, 25, 23, ${Math.max(0.18, 0.55 - (idx - 4) * 0.1)})`;
+
+        const charCount = Math.floor((2 * Math.PI * r) / (fontSize * 0.95));
+        for (let i = 0; i < charCount; i++) {
+          const ch = phrase[(i + idx * 7) % phrase.length];
+          if (ch === " ") continue;
+          const theta = (i / charCount) * Math.PI * 2;
+          ctx.save();
+          ctx.rotate(theta);
+          ctx.translate(0, -r);
+          ctx.fillText(ch, 0, 0);
+          ctx.restore();
+        }
+      });
+
+      radialImg.src = c.toDataURL("image/png");
+      c.width = 0;
+      c.height = 0;
+
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((entries) => {
+          radialImg.style.animationPlayState = entries[0].isIntersecting ? "running" : "paused";
+        });
+        io.observe(radialImg.parentElement);
+      }
+    }
+  </script>
+</body>
+
+</html>

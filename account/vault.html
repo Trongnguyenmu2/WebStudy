@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kho lưu trữ cá nhân - Study Web</title>
+  <link rel="icon" type="image/jpeg" href="../assets/logo.jpeg" />
+  <link rel="stylesheet" href="./account.css" />
+  <link rel="stylesheet" href="../css/cta-button.css" />
+  <style>
+    body.vault-page {
+      display: block;
+      padding: 28px 20px;
+      background: #F9F7F7;
+    }
+    .vault-wrapper {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .vault-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 880px) {
+      .vault-grid { grid-template-columns: 1fr; }
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #112D4E;
+    }
+    .field input, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #DBE2EF;
+      background: #F9F7F7;
+      font-size: 0.92rem;
+      color: #112D4E;
+      outline: none;
+    }
+    .field input:focus, .field textarea:focus {
+      border-color: #3F72AF;
+      background: #ffffff;
+    }
+    .drive-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      border: 1px solid #DBE2EF;
+      background: #ffffff;
+      font-size: 0.9rem;
+    }
+    .file-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid #DBE2EF;
+      border-radius: 12px;
+      margin-top: 10px;
+      background: #F9F7F7;
+    }
+    .tag-source {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #DBE2EF;
+      color: #112D4E;
+      margin-left: 6px;
+    }
+  </style>
+</head>
+<body class="vault-page">
+  <div class="vault-wrapper">
+    <div class="top-bar">
+      <div class="brand-info">
+        <img src="../assets/logo.jpeg" alt="Logo" class="brand-badge-sm" />
+        <div>
+          <h1 id="vaultTitle">Kho lưu trữ cá nhân</h1>
+          <p class="sub" id="vaultSubtitle">Đang xác thực tài khoản...</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <a href="../index.html" class="btn ghost-dark">← Về Study Web</a>
+        <a href="./admin.html" id="adminLinkBtn" class="btn ghost-dark" style="display:none;">Quản trị Admin</a>
+        <button type="button" id="logoutBtn" class="btn danger">Đăng xuất</button>
+      </div>
+    </div>
+
+    <div class="drive-banner" id="driveBanner">
+      <span id="driveStatusText">Đang kiểm tra kết nối Google Drive...</span>
+      <a href="/api/drive/connect" id="connectDriveBtn" class="btn btn-sm" style="display:none;">Kết nối Google Drive ngay</a>
+    </div>
+
+    <div class="vault-grid">
+      <!-- Cột trái: Thông tin tài khoản -->
+      <div class="card">
+        <h3>Hồ sơ tài khoản</h3>
+        <p class="sub" id="userIdBadge"></p>
+
+        <form id="profileForm">
+          <div class="field">
+            <label for="displayNameInput">Tên hiển thị</label>
+            <input type="text" id="displayNameInput" required />
+          </div>
+          <button type="submit" class="btn" style="margin-top:12px;width:100%;">Lưu tên hiển thị</button>
+        </form>
+
+        <hr style="border:none;border-top:1px solid #DBE2EF;margin:20px 0;" />
+
+        <h3>Đổi mật khẩu</h3>
+        <form id="passwordForm">
+          <div class="field">
+            <label for="oldPassInput">Mật khẩu hiện tại</label>
+            <input type="password" id="oldPassInput" required />
+          </div>
+          <div class="field">
+            <label for="newPassInput">Mật khẩu mới</label>
+            <input type="password" id="newPassInput" required />
+          </div>
+          <button type="submit" class="btn ghost-dark" style="margin-top:12px;width:100%;">Cập nhật mật khẩu</button>
+        </form>
+      </div>
+
+      <!-- Cột phải: Tệp trên Google Drive riêng của tài khoản -->
+      <div class="card">
+        <h3>Tệp lưu trữ riêng của bạn (Google Drive)</h3>
+        <p class="sub">Chỉ tài khoản mang đúng ID này mới có quyền xem, tải xuống hoặc xóa các tệp bên dưới.</p>
+
+        <!-- Tải tệp từ máy -->
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center;">
+          <input type="file" id="uploadFileInput" style="flex:1;" />
+          <button type="button" id="uploadFileBtn" class="btn">Tải tệp lên Drive</button>
+        </div>
+
+        <!-- Tạo tệp mới trực tiếp -->
+        <details style="margin-top:14px;border:1px solid #DBE2EF;border-radius:12px;padding:12px;background:#F9F7F7;">
+          <summary style="cursor:pointer;font-weight:700;color:#112D4E;">+ Tạo tệp mới trực tiếp trên web (.txt / .json / ghi chú)</summary>
+          <form id="createFileForm">
+            <div class="field">
+              <label for="newFileName">Tên tệp (kèm đuôi mở rộng)</label>
+              <input type="text" id="newFileName" placeholder="VD: ghi-chu-ctdl.txt hoặc bo-de-on-tap.json" required />
+            </div>
+            <div class="field">
+              <label for="newFileContent">Nội dung tệp</label>
+              <textarea id="newFileContent" rows="4" placeholder="Nhập nội dung tài liệu hoặc dữ liệu JSON..."></textarea>
+            </div>
+            <button type="submit" class="btn" style="margin-top:10px;">Lưu tệp mới vào Drive</button>
+          </form>
+        </details>
+
+        <div id="filesContainer" style="margin-top:18px;">
+          <p class="sub">Đang tải danh sách tệp...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      getCurrentUserAsync,
+      logoutUser,
+      updateDisplayName,
+      changePassword
+    } from "./auth.js";
+    import {
+      getVaultStatus,
+      getUserFiles,
+      saveUserFile,
+      createTextUserFile,
+      getFileDownloadUrl,
+      deleteUserFile,
+      formatBytes
+    } from "./file-vault.js";
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+    let me = null;
+
+    async function refreshFiles() {
+      const box = $("filesContainer");
+      try {
+        const files = await getUserFiles();
+        if (files.length === 0) {
+          box.innerHTML = `<p class="sub" style="text-align:center;padding:20px;">Chưa có tệp nào trong kho của bạn.</p>`;
+          return;
+        }
+
+        box.innerHTML = "";
+        files.forEach((f) => {
+          const row = document.createElement("div");
+          row.className = "file-row";
+          const tag = f.source === "created" ? "Tạo trên web" : "Tải lên";
+          row.innerHTML = `
+            <div>
+              <strong>${esc(f.name)}</strong><span class="tag-source">${tag}</span>
+              <div class="file-meta">${formatBytes(f.size)} • ${new Date(f.createdAt).toLocaleString("vi-VN")}</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <a href="${getFileDownloadUrl(f.id, false)}" class="btn ghost-dark btn-sm">Tải xuống</a>
+              <button type="button" class="btn danger btn-sm" data-del="${esc(f.id)}">Xóa</button>
+            </div>
+          `;
+
+          row.querySelector("[data-del]").onclick = async () => {
+            if (!confirm(`Xóa tệp "${f.name}" khỏi Google Drive?`)) return;
+            try {
+              await deleteUserFile(me.id, f.id);
+              await refreshFiles();
+            } catch (err) {
+              alert(err.message);
+            }
+          };
+
+          box.appendChild(row);
+        });
+      } catch (err) {
+        box.innerHTML = `<p style="color:#dc2626;">${esc(err.message)}</p>`;
+      }
+    }
+
+    (async function init() {
+      me = await getCurrentUserAsync();
+      if (!me) {
+        window.location.replace(`./login.html?redirect=${encodeURIComponent(window.location.href)}`);
+        return;
+      }
+
+      $("vaultTitle").textContent = `Kho của ${me.displayName}`;
+      $("vaultSubtitle").textContent = `@${me.username} • Vai trò: ${me.role.toUpperCase()}`;
+      $("userIdBadge").innerHTML = `ID định danh duy nhất: <code>${esc(me.id)}</code>`;
+      $("displayNameInput").value = me.displayName;
+
+      if (me.role === "admin") {
+        $("adminLinkBtn").style.display = "inline-flex";
+      }
+
+      const driveInfo = await getVaultStatus();
+      if (driveInfo.connected) {
+        $("driveStatusText").innerHTML = `<strong style="color:#15803d;">● Google Drive đã kết nối</strong> — Dữ liệu đang đồng bộ vào thư mục <code>user_${esc(me.id)}</code>`;
+      } else if (driveInfo.hasClient) {
+        $("driveStatusText").innerHTML = `<strong style="color:#b45309;">● Chưa cấp quyền Google Drive</strong> — Bấm nút bên cạnh để hoàn tất kết nối 1 lần.`;
+        $("connectDriveBtn").style.display = "inline-flex";
+      } else {
+        $("driveStatusText").innerHTML = `<strong style="color:#64748b;">● Đang dùng bộ nhớ cục bộ</strong> (điền <code>GOOGLE_CLIENT_ID</code> &amp; <code>GOOGLE_CLIENT_SECRET</code> vào <code>.env</code> để bật Google Drive).`;
+      }
+
+      await refreshFiles();
+    })();
+
+    $("logoutBtn").onclick = () => logoutUser("./login.html");
+
+    $("profileForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        me = await updateDisplayName($("displayNameInput").value);
+        $("vaultTitle").textContent = `Kho của ${me.displayName}`;
+        alert("Đã cập nhật tên hiển thị.");
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+
+    $("passwordForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await changePassword($("oldPassInput").value, $("newPassInput").value);
+        $("oldPassInput").value = "";
+        $("newPassInput").value = "";
+        alert("Đổi mật khẩu thành công.");
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+
+    $("uploadFileBtn").onclick = async () => {
+      const input = $("uploadFileInput");
+      const file = input.files?.[0];
+      if (!file) {
+        alert("Vui lòng chọn một tệp từ máy tính trước.");
+        return;
+      }
+      const btn = $("uploadFileBtn");
+      btn.disabled = true;
+      btn.textContent = "Đang tải lên...";
+      try {
+        await saveUserFile(me.id, file);
+        input.value = "";
+        await refreshFiles();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Tải tệp lên Drive";
+      }
+    };
+
+    $("createFileForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const name = $("newFileName").value.trim();
+      const content = $("newFileContent").value;
+      try {
+        await createTextUserFile(name, content);
+        $("newFileName").value = "";
+        $("newFileContent").value = "";
+        await refreshFiles();
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+  </script>
+</body>
+</html>

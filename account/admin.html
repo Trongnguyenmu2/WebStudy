@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel - Study Web</title>
+  <link rel="stylesheet" href="./account.css" />
+  <link rel="stylesheet" href="../css/cta-button.css" />
+  <style>
+    body.admin-page {
+      display: block;
+      padding: 28px 20px;
+      background: #F9F7F7;
+    }
+    .admin-wrapper {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: #ffffff;
+      border: 1px solid #DBE2EF;
+      border-radius: 14px;
+      padding: 18px 22px;
+      box-shadow: 0 4px 12px rgba(17, 45, 78, 0.04);
+    }
+    .stat-card span {
+      font-size: 0.85rem;
+      color: #3F72AF;
+      display: block;
+      margin-bottom: 6px;
+    }
+    .stat-card strong {
+      font-size: 1.75rem;
+      color: #112D4E;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .search-box {
+      flex: 1;
+      min-width: 240px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #DBE2EF;
+      background: #F9F7F7;
+      font-size: 0.92rem;
+      color: #112D4E;
+      outline: none;
+    }
+    .search-box:focus {
+      border-color: #3F72AF;
+      background: #ffffff;
+    }
+    .filter-select {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #DBE2EF;
+      background: #F9F7F7;
+      font-size: 0.9rem;
+      color: #112D4E;
+      outline: none;
+      cursor: pointer;
+    }
+    .filter-select:focus {
+      border-color: #3F72AF;
+      background: #ffffff;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table.admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+    table.admin-table th {
+      background: #F9F7F7;
+      color: #112D4E;
+      font-weight: 700;
+      padding: 12px 14px;
+      border-bottom: 2px solid #DBE2EF;
+      white-space: nowrap;
+    }
+    table.admin-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #DBE2EF;
+      vertical-align: middle;
+    }
+    table.admin-table tr:hover td {
+      background: #f8fafc;
+    }
+    .role-badge, .status-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+    .role-admin {
+      background: #112D4E;
+      color: #ffffff;
+    }
+    .role-member {
+      background: #DBE2EF;
+      color: #112D4E;
+    }
+    .status-active {
+      background: #DCFCE7;
+      color: #15803D;
+    }
+    .status-warning {
+      background: #FEF3C7;
+      color: #B45309;
+    }
+    .status-locked {
+      background: #FEE2E2;
+      color: #B91C1C;
+    }
+    .note-cell {
+      max-width: 240px;
+      font-size: 0.85rem;
+      color: #475569;
+      word-break: break-word;
+    }
+    .time-cell {
+      font-size: 0.8rem;
+      color: #64748b;
+      line-height: 1.45;
+      white-space: nowrap;
+    }
+    .actions-cell {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Hộp thoại chỉnh sửa trạng thái & ghi chú */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 45, 78, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      background: #ffffff;
+      border: 1px solid #DBE2EF;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 440px;
+      padding: 22px;
+      box-shadow: 0 18px 36px rgba(17, 45, 78, 0.2);
+    }
+    .modal-card h3 {
+      color: #112D4E;
+      margin-bottom: 4px;
+    }
+    .modal-field {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #112D4E;
+    }
+    .modal-field select,
+    .modal-field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #DBE2EF;
+      background: #F9F7F7;
+      font-size: 0.92rem;
+      color: #112D4E;
+      outline: none;
+      resize: vertical;
+    }
+    .modal-field select:focus,
+    .modal-field textarea:focus {
+      border-color: #3F72AF;
+      background: #ffffff;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 720px) {
+      .stats-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body class="admin-page">
+  <div class="admin-wrapper">
+    <!-- Header độc lập của khu Admin -->
+    <div class="top-bar">
+      <div class="brand-info">
+        <img src="../assets/logo.jpeg" alt="Logo" class="brand-badge-sm" />
+        <div>
+          <h1>Admin Panel — Quản lý Tài khoản</h1>
+          <p class="sub">Dữ liệu đồng bộ SQLite (<code>data/accounts.db</code>) • <span id="adminIdentity">Đang xác thực...</span></p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <a href="../index.html" class="btn ghost-dark">← Về Study Web</a>
+        <button type="button" id="refreshBtn" class="btn ghost-dark">Tải lại danh sách</button>
+        <button type="button" id="exportJsonBtn" class="btn">Xuất danh sách (.JSON)</button>
+      </div>
+    </div>
+
+    <!-- Thống kê nhanh -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <span>Tổng tài khoản đã đăng ký</span>
+        <strong id="statTotal">0</strong>
+      </div>
+      <div class="stat-card">
+        <span>Đang hoạt động (Active)</span>
+        <strong id="statActive">0</strong>
+      </div>
+      <div class="stat-card">
+        <span>Cảnh báo / Bị khóa (Warning &amp; Locked)</span>
+        <strong id="statRestricted">0</strong>
+      </div>
+    </div>
+
+    <!-- Bảng quản lý tài khoản -->
+    <div class="card">
+      <div class="toolbar">
+        <input type="text" id="searchInput" class="search-box" placeholder="Tìm theo tên hiển thị, tên đăng nhập, ID hoặc ghi chú..." />
+        <select id="statusFilter" class="filter-select" title="Lọc theo trạng thái">
+          <option value="ALL">Tất cả trạng thái</option>
+          <option value="active">Active (Hoạt động)</option>
+          <option value="warning">Warning (Cảnh báo)</option>
+          <option value="locked">Locked (Bị khóa)</option>
+        </select>
+        <select id="roleFilter" class="filter-select" title="Lọc theo vai trò">
+          <option value="ALL">Tất cả vai trò</option>
+          <option value="admin">Admin</option>
+          <option value="member">Member</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Tài khoản</th>
+              <th>Vai trò</th>
+              <th>Trạng thái</th>
+              <th>Ghi chú Admin</th>
+              <th>Ngày tạo / Đăng nhập cuối</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="adminTableBody">
+            <tr>
+              <td colspan="6" style="text-align:center;color:#64748b;padding:24px;">Đang tải dữ liệu từ máy chủ...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal chỉnh sửa Trạng thái & Ghi chú -->
+  <div class="modal-backdrop" id="editModal" aria-hidden="true">
+    <div class="modal-card">
+      <h3>Cập nhật trạng thái &amp; ghi chú</h3>
+      <p class="sub" id="modalTargetUser"></p>
+      <form id="editStatusForm">
+        <input type="hidden" id="modalUserId" />
+        <div class="modal-field">
+          <label for="modalStatus">Trạng thái tài khoản</label>
+          <select id="modalStatus">
+            <option value="active">active — Hoạt động bình thường</option>
+            <option value="warning">warning — Cảnh báo vi phạm (vẫn đăng nhập được)</option>
+            <option value="locked">locked — Khóa tài khoản (chặn đăng nhập)</option>
+          </select>
+        </div>
+        <div class="modal-field">
+          <label for="modalNote">Ghi chú quản trị (Note)</label>
+          <textarea id="modalNote" rows="3" placeholder="Nhập lý do cảnh báo, khóa hoặc ghi chú nội bộ..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="closeModalBtn" class="btn ghost-dark">Hủy</button>
+          <button type="submit" class="btn">Lưu thay đổi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      getCurrentUserAsync,
+      getAdminUsers,
+      adminUpdateUser,
+      adminResetPassword,
+      adminDeleteUser
+    } from "./auth.js";
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+    // Favicon bo tròn từ logo.jpeg
+    const imgForIcon = new Image();
+    imgForIcon.src = "../assets/logo.jpeg";
+    imgForIcon.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext("2d");
+      ctx.beginPath();
+      ctx.arc(32, 32, 32, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(imgForIcon, 0, 0, 64, 64);
+      const favicon = document.createElement("link");
+      favicon.rel = "icon";
+      favicon.href = canvas.toDataURL("image/png");
+      document.head.appendChild(favicon);
+    };
+
+    let currentAdmin = null;
+    let allUsers = [];
+
+    function formatDateTime(iso) {
+      if (!iso) return "Chưa có";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("vi-VN");
+    }
+
+    function renderStatusBadge(status) {
+      const s = status || "active";
+      const labels = {
+        active: "Active",
+        warning: "Warning",
+        locked: "Locked"
+      };
+      return `<span class="status-badge status-${esc(s)}">${labels[s] || esc(s)}</span>`;
+    }
+
+    function updateStats(users) {
+      $("statTotal").textContent = users.length;
+      $("statActive").textContent = users.filter((u) => (u.status || "active") === "active").length;
+      $("statRestricted").textContent = users.filter((u) => u.status === "warning" || u.status === "locked").length;
+    }
+
+    function renderTable() {
+      const keyword = $("searchInput").value.trim().toLowerCase();
+      const statusVal = $("statusFilter").value;
+      const roleVal = $("roleFilter").value;
+
+      const filtered = allUsers.filter((u) => {
+        const uStatus = u.status || "active";
+        const uRole = u.role || "member";
+        if (statusVal !== "ALL" && uStatus !== statusVal) return false;
+        if (roleVal !== "ALL" && uRole !== roleVal) return false;
+        if (!keyword) return true;
+
+        const haystack = `${u.id} ${u.username} ${u.displayName} ${u.note || ""}`.toLowerCase();
+        return haystack.includes(keyword);
+      });
+
+      const tbody = $("adminTableBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">Không tìm thấy tài khoản nào phù hợp.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = "";
+      filtered.forEach((u) => {
+        const isSelf = currentAdmin && u.id === currentAdmin.id;
+        const uRole = u.role || "member";
+        const tr = document.createElement("tr");
+
+        tr.innerHTML = `
+          <td>
+            <strong>${esc(u.displayName)}</strong>${isSelf ? '<span class="badge-me">Bạn</span>' : ""}
+            <div class="file-meta">@${esc(u.username)} • <code>${esc(u.id)}</code></div>
+          </td>
+          <td>
+            <span class="role-badge ${uRole === "admin" ? "role-admin" : "role-member"}">${esc(uRole)}</span>
+          </td>
+          <td>${renderStatusBadge(u.status)}</td>
+          <td class="note-cell">${u.note ? esc(u.note) : '<span style="color:#94a3b8;">—</span>'}</td>
+          <td class="time-cell">
+            <div>Tạo: ${formatDateTime(u.createdAt)}</div>
+            <div>Cuối: ${formatDateTime(u.lastLogin)}</div>
+          </td>
+          <td>
+            <div class="actions-cell">
+              <button type="button" class="btn ghost-dark btn-sm" data-action="edit">Trạng thái / Ghi chú</button>
+              <button type="button" class="btn ghost-dark btn-sm" data-action="role">${uRole === "admin" ? "Hạ Member" : "Cấp Admin"}</button>
+              <button type="button" class="btn ghost-dark btn-sm" data-action="reset">Đặt lại MK</button>
+              <button type="button" class="btn danger btn-sm" data-action="delete" ${isSelf ? "disabled title='Không thể xóa tài khoản đang đăng nhập'" : ""}>Xóa</button>
+            </div>
+          </td>
+        `;
+
+        // 1. Mở modal sửa trạng thái & ghi chú
+        tr.querySelector('[data-action="edit"]').onclick = () => {
+          if (isSelf) {
+            alert("Không thể tự khóa hoặc đổi trạng thái chính tài khoản Admin đang đăng nhập.");
+            return;
+          }
+          $("modalUserId").value = u.id;
+          $("modalTargetUser").textContent = `${u.displayName} (@${u.username})`;
+          $("modalStatus").value = u.status || "active";
+          $("modalNote").value = u.note || "";
+          $("editModal").classList.add("open");
+          $("editModal").setAttribute("aria-hidden", "false");
+        };
+
+        // 2. Đổi vai trò Admin <-> Member
+        tr.querySelector('[data-action="role"]').onclick = async () => {
+          if (isSelf) {
+            alert("Không thể tự hạ quyền quản trị của chính bạn.");
+            return;
+          }
+          const nextRole = uRole === "admin" ? "member" : "admin";
+          if (!confirm(`Chuyển vai trò của "@${u.username}" thành ${nextRole.toUpperCase()}?`)) return;
+          try {
+            await adminUpdateUser(u.id, { role: nextRole });
+            await loadUsers();
+          } catch (err) {
+            alert(err.message);
+          }
+        };
+
+        // 3. Đặt lại mật khẩu
+        tr.querySelector('[data-action="reset"]').onclick = async () => {
+          const newPass = prompt(`Nhập mật khẩu mới cho "@${u.username}" (tối thiểu 4 ký tự):`);
+          if (newPass === null) return;
+          try {
+            await adminResetPassword(u.id, newPass);
+            alert(`Đã đặt lại mật khẩu thành công cho @${u.username}.`);
+          } catch (err) {
+            alert(err.message);
+          }
+        };
+
+        // 4. Xóa tài khoản
+        tr.querySelector('[data-action="delete"]').onclick = async () => {
+          if (isSelf) return;
+          if (!confirm(`Xóa vĩnh viễn tài khoản "${u.displayName}" (@${u.username}) khỏi cơ sở dữ liệu?`)) return;
+          try {
+            await adminDeleteUser(u.id);
+            await loadUsers();
+          } catch (err) {
+            alert(err.message);
+          }
+        };
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function loadUsers() {
+      try {
+        allUsers = await getAdminUsers();
+        updateStats(allUsers);
+        renderTable();
+      } catch (err) {
+        $("adminTableBody").innerHTML = `<tr><td colspan="6" style="text-align:center;color:#dc2626;padding:24px;">${esc(err.message)}</td></tr>`;
+      }
+    }
+
+    // Xử lý đóng / lưu Modal
+    const closeModal = () => {
+      $("editModal").classList.remove("open");
+      $("editModal").setAttribute("aria-hidden", "true");
+    };
+    $("closeModalBtn").onclick = closeModal;
+    $("editModal").onclick = (e) => {
+      if (e.target === $("editModal")) closeModal();
+    };
+
+    $("editStatusForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const userId = $("modalUserId").value;
+      const status = $("modalStatus").value;
+      const note = $("modalNote").value.trim();
+      try {
+        await adminUpdateUser(userId, { status, note });
+        closeModal();
+        await loadUsers();
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+
+    // Bộ lọc & tìm kiếm
+    $("searchInput").addEventListener("input", renderTable);
+    $("statusFilter").addEventListener("change", renderTable);
+    $("roleFilter").addEventListener("change", renderTable);
+    $("refreshBtn").onclick = loadUsers;
+
+    // Xuất JSON
+    $("exportJsonBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(allUsers, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `study-web-accounts-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    // Khởi động: Kiểm tra đăng nhập & quyền Admin từ máy chủ
+    (async function initAdminPage() {
+      const me = await getCurrentUserAsync();
+      if (!me) {
+        window.location.replace(`./login.html?redirect=${encodeURIComponent(window.location.href)}`);
+        return;
+      }
+      if (me.role !== "admin") {
+        alert("Tài khoản của bạn không có quyền truy cập trang Quản trị (Admin).");
+        window.location.replace("../index.html");
+        return;
+      }
+      currentAdmin = me;
+      $("adminIdentity").textContent = `Đăng nhập với quyền Admin: ${me.displayName} (@${me.username})`;
+      await loadUsers();
+    })();
+  </script>
+</body>
+</html>

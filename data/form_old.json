@@ -1,0 +1,92 @@
+{
+  "templates": [
+    {
+      "type": "multi_choice",
+      "detect": {
+        "pattern": "^(?<prompt>[\\s\\S]+?)\\nA\\.\\s*(?<optA>.+)\\nB\\.\\s*(?<optB>.+)\\nC\\.\\s*(?<optC>.+)\\nD\\.\\s*(?<optD>.+)\\nĐáp án:\\s*(?<answer>[A-Da-d](?:\\s*,\\s*[A-Da-d])+)(?:\\nGiải thích:\\s*(?<explanation>[\\s\\S]+))?$"
+      },
+      "extract": {
+        "prompt": "$prompt",
+        "options": ["$optA", "$optB", "$optC", "$optD"],
+        "answer": "$answer",
+        "explanation": "$explanation"
+      },
+      "render": { "inputType": "checkbox" }
+    },
+    {
+      "type": "abcd",
+      "detect": {
+        "pattern": "^(?<prompt>[\\s\\S]+?)\\nA\\.\\s*(?<optA>.+)\\nB\\.\\s*(?<optB>.+)\\nC\\.\\s*(?<optC>.+)\\nD\\.\\s*(?<optD>.+)\\nĐáp án:\\s*(?<answer>[A-Da-d])(?:\\nGiải thích:\\s*(?<explanation>[\\s\\S]+))?$"
+      },
+      "extract": {
+        "prompt": "$prompt",
+        "options": ["$optA", "$optB", "$optC", "$optD"],
+        "answer": "$answer",
+        "explanation": "$explanation"
+      },
+      "render": { "inputType": "radio" }
+    },
+    {
+      "type": "true_false",
+      "detect": {
+        "pattern": "^(?<prompt>[\\s\\S]+?)\\nĐáp án:\\s*(?<answer>Đúng|Sai)(?:\\nGiải thích:\\s*(?<explanation>[\\s\\S]+))?$"
+      },
+      "extract": {
+        "prompt": "$prompt",
+        "options": ["Đúng", "Sai"],
+        "answer": "$answer",
+        "explanation": "$explanation"
+      },
+      "render": { "inputType": "radio" }
+    },
+    {
+      "type": "ordering",
+      "detect": {
+        "pattern": "^(?<prompt>.+?)\\n(?<options>(?:\\d+\\.\\s*.+\\n?)+)\\nThứ tự:\\s*(?<answer>[\\d,\\s]+)(?:\\nGiải thích:\\s*(?<explanation>[\\s\\S]+))?$"
+      },
+      "extract": {
+        "prompt": "$prompt",
+        "options": "$options",
+        "answer": "$answer",
+        "explanation": "$explanation"
+      },
+      "render": { "inputType": "text" }
+    },
+    {
+      "type": "fill",
+      "detect": {
+        "pattern": "^(?<prompt>[\\s\\S]*?___[\\s\\S]*?)\\nĐáp án:\\s*(?<answer>.+?)(?:\\nGiải thích:\\s*(?<explanation>[\\s\\S]+))?$"
+      },
+      "extract": {
+        "prompt": "$prompt",
+        "answer": "$answer",
+        "explanation": "$explanation"
+      },
+      "render": { "inputType": "text" }
+    },
+    {
+      "type": "flashcard",
+      "detect": {
+        "pattern": "^Mặt trước:\\s*(?<prompt>[\\s\\S]+?)\\nMặt sau:\\s*(?<answer>[\\s\\S]+?)(?:\\nGiải thích:\\s*(?<explanation>[\\s\\S]+))?$"
+      },
+      "extract": {
+        "prompt": "$prompt",
+        "answer": "$answer",
+        "explanation": "$explanation"
+      },
+      "render": { "inputType": "flip" }
+    },
+    {
+      "type": "short_answer",
+      "detect": {
+        "pattern": "^(?<prompt>[\\s\\S]+?)\\nĐáp án:\\s*(?<answer>.+?)(?:\\nGiải thích:\\s*(?<explanation>[\\s\\S]+))?$"
+      },
+      "extract": {
+        "prompt": "$prompt",
+        "answer": "$answer",
+        "explanation": "$explanation"
+      },
+      "render": { "inputType": "text" }
+    }
+  ]
+}

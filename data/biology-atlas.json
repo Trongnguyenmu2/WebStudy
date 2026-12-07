@@ -1,0 +1,169 @@
+{
+  "layers": [
+    { "id": "organs", "label": "Cơ quan nội tạng", "color": "#ef4444", "defaultOn": true },
+    { "id": "muscles", "label": "Hệ cơ vân", "color": "#f97316", "defaultOn": false },
+    { "id": "vessels", "label": "Mạch máu (ĐM/TM)", "color": "#3b82f6", "defaultOn": false },
+    { "id": "nerves", "label": "Dây thần kinh", "color": "#eab308", "defaultOn": false }
+  ],
+  "anatomyParts": [
+    {
+      "id": "brain",
+      "layer": "organs",
+      "name": "Não bộ",
+      "system": "Cơ quan • Hệ thần kinh trung ương",
+      "color": "#f472b6",
+      "desc": "Trung khu điều khiển toàn bộ hoạt động sống, tư duy, trí nhớ, cảm giác và vận động có ý thức."
+    },
+    {
+      "id": "lungs",
+      "layer": "organs",
+      "name": "Phổi (Trái & Phải)",
+      "system": "Cơ quan • Hệ hô hấp",
+      "color": "#38bdf8",
+      "desc": "Trao đổi khí tại phế nang: khuếch tán O₂ từ không khí vào máu và thải CO₂ ra ngoài."
+    },
+    {
+      "id": "heart",
+      "layer": "organs",
+      "name": "Tim",
+      "system": "Cơ quan • Hệ tuần hoàn",
+      "color": "#ef4444",
+      "desc": "Co bóp theo chu kỳ (tâm nhĩ thu – tâm thất thu – dãn chung) để đẩy máu đi khắp cơ thể."
+    },
+    {
+      "id": "liver",
+      "layer": "organs",
+      "name": "Gan",
+      "system": "Cơ quan • Tiêu hóa & Chuyển hóa",
+      "color": "#d97706",
+      "desc": "Tiết dịch mật nhũ tương hóa lipid, dự trữ glycogen, khử độc và tổng hợp protein huyết tương."
+    },
+    {
+      "id": "stomach",
+      "layer": "organs",
+      "name": "Dạ dày",
+      "system": "Cơ quan • Hệ tiêu hóa",
+      "color": "#fb923c",
+      "desc": "Co bóp cơ học kết hợp dịch vị (HCl + enzyme pepsin) phân giải protein thành chuỗi ngắn."
+    },
+    {
+      "id": "intestines",
+      "layer": "organs",
+      "name": "Ruột non & Ruột già",
+      "system": "Cơ quan • Hệ tiêu hóa",
+      "color": "#eab308",
+      "desc": "Ruột non tiêu hóa hoàn toàn và hấp thụ chất dinh dưỡng qua lông ruột; ruột già tái hấp thụ nước."
+    },
+    {
+      "id": "pectoralis",
+      "layer": "muscles",
+      "name": "Cơ ngực lớn (Pectoralis major)",
+      "system": "Hệ cơ • Cơ thân trên",
+      "color": "#f97316",
+      "desc": "Cơ hình quạt phủ mặt trước lồng ngực, giúp khép, gấp và xoay trong khớp vai."
+    },
+    {
+      "id": "biceps",
+      "layer": "muscles",
+      "name": "Cơ nhị đầu cánh tay (Biceps)",
+      "system": "Hệ cơ • Cơ chi trên",
+      "color": "#fb7185",
+      "desc": "Gồm đầu dài và đầu ngắn ở mặt trước cánh tay, thực hiện động tác gấp khuỷu tay và ngửa cẳng tay."
+    },
+    {
+      "id": "abs",
+      "layer": "muscles",
+      "name": "Cơ thẳng bụng (Rectus abdominis)",
+      "system": "Hệ cơ • Cơ thành bụng",
+      "color": "#f59e0b",
+      "desc": "Chạy dọc mặt trước thành bụng, giúp gập cột sống về phía trước và giữ ổn định áp lực ổ bụng."
+    },
+    {
+      "id": "quadriceps",
+      "layer": "muscles",
+      "name": "Cơ tứ đầu đùi (Quadriceps)",
+      "system": "Hệ cơ • Cơ chi dưới",
+      "color": "#ea580c",
+      "desc": "Nhóm 4 cơ lớn ở mặt trước đùi, chịu trách nhiệm duỗi khớp gối và giữ thăng bằng khi đứng/chạy."
+    },
+    {
+      "id": "arteries",
+      "layer": "vessels",
+      "name": "Hệ Động mạch (Động mạch chủ & nhánh)",
+      "system": "Mạch máu • Dòng máu giàu O₂",
+      "color": "#ef4444",
+      "desc": "Thành mạch dày, nhiều sợi đàn hồi; dẫn máu giàu O₂ từ tâm thất trái đi nuôi các mô (trừ ĐM phổi)."
+    },
+    {
+      "id": "veins",
+      "layer": "vessels",
+      "name": "Hệ Tĩnh mạch (Tĩnh mạch chủ & ngoại biên)",
+      "system": "Mạch máu • Dòng máu hồi lưu",
+      "color": "#3b82f6",
+      "desc": "Thành mỏng hơn động mạch, có van một chiều ở chi dưới giúp đưa máu giàu CO₂ trở về tâm nhĩ phải."
+    },
+    {
+      "id": "spinal_cord",
+      "layer": "nerves",
+      "name": "Tủy sống (Spinal cord)",
+      "system": "Thần kinh • Trung ương",
+      "color": "#facc15",
+      "desc": "Nằm trong ống sống; là trung khu của các phản xạ không điều kiện và đường dẫn truyền xung thần kinh."
+    },
+    {
+      "id": "peripheral_nerves",
+      "layer": "nerves",
+      "name": "Dây thần kinh ngoại biên (Cánh tay & Tọa)",
+      "system": "Thần kinh • Ngoại biên",
+      "color": "#fde047",
+      "desc": "Gồm các bó sợi cảm giác (hướng tâm) và vận động (ly tâm) kết nối tủy sống với cơ vân và da."
+    }
+  ],
+  "tissues": [
+    {
+      "id": "epithelial",
+      "name": "1. Mô biểu bì (Biểu mô)",
+      "location": "Phủ mặt ngoài da, lót trong ống tiêu hóa, khí quản, mạch máu",
+      "structure": "Các tế bào xếp xít nhau, hầu như không có chất gian bào, nằm trên màng đáy.",
+      "function": "Bảo vệ cơ học, ngăn vi khuẩn, hấp thụ chất dinh dưỡng (ruột) và tiết dịch (tuyến)."
+    },
+    {
+      "id": "connective",
+      "name": "2. Mô liên kết (Máu, Xương, Sụn, Mỡ)",
+      "location": "Khắp cơ thể, đệm giữa các cơ quan và trong lòng mạch",
+      "structure": "Các tế bào nằm rải rác trong chất gian bào phát triển (sợi collagen, chất nền lỏng hoặc cứng).",
+      "function": "Nâng đỡ khung cơ thể (xương/sụn), vận chuyển chất (máu) và dự trữ năng lượng (mô mỡ)."
+    },
+    {
+      "id": "muscle",
+      "name": "3. Mô cơ (Cơ vân, Cơ tim, Cơ trơn)",
+      "location": "Bám vào xương (cơ vân), thành tim (cơ tim), thành nội tạng (cơ trơn)",
+      "structure": "Tế bào dạng sợi dài chứa tơ cơ (actin và myosin) có khả năng co rút mạnh.",
+      "function": "Tạo lực co giãn giúp cơ thể vận động, tim bơm máu và nhu động ống tiêu hóa."
+    },
+    {
+      "id": "nervous",
+      "name": "4. Mô thần kinh (Nơron & Thần kinh đệm)",
+      "location": "Não bộ, tủy sống, hạch thần kinh và các dây thần kinh",
+      "structure": "Gồm thân nơron chứa nhân, nhiều sợi nhánh ngắn tiếp nhận xung và 1 sợi trục dài có bao myelin.",
+      "function": "Tiếp nhận kích thích, phát sinh và dẫn truyền xung thần kinh điều hòa hoạt động cơ thể."
+    }
+  ],
+  "presets3D": [
+    {
+      "label": "Hệ cơ người (Muscle)",
+      "sketchfabId": "",
+      "note": "Dán đủ 32 ký tự ID từ URL Sketchfab (0a6ab38785e94c1e...) vào trường sketchfabId trong data/biology-atlas.json"
+    },
+    {
+      "label": "Tim & Hệ mạch máu",
+      "sketchfabId": "",
+      "note": "Chưa gắn mã ID Sketchfab — bạn có thể dán trực tiếp link ở ô phía trên."
+    },
+    {
+      "label": "Não & Hệ thần kinh",
+      "sketchfabId": "",
+      "note": "Chưa gắn mã ID Sketchfab — bạn có thể dán trực tiếp link ở ô phía trên."
+    }
+  ]
+}
