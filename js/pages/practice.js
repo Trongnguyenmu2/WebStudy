@@ -17,6 +17,11 @@ import {
 import { mountPhysicsLab } from "../core/physics-lab.js";
 import { mountChemistryLab } from "../core/chemistry-lab.js";
 import { mountPeriodicLab } from "../core/periodic-lab.js";
+import {
+    initEnglishWorkspace,
+    cleanupEnglishWorkspace,
+    isEnglishOption
+} from "../core/vocab-trainer.js";
 import { mountBiologyLab } from "../core/biology-lab.js";
 
 initSidebar(true);
@@ -30,18 +35,37 @@ const clearSearchBtn = document.getElementById("clearSearchBtn");
 const categoryFilters = document.getElementById("categoryFilters");
 const directResultsBox = document.getElementById("directResultsBox");
 const directResultsList = document.getElementById("directResultsList");
+const groupHeaderBar = document.getElementById("groupHeaderBar");
 const subjectGrid = document.getElementById("subjectGrid");
 const emptySubjectMsg = document.getElementById("emptySubjectMsg");
 
 const workspaceBadge = document.getElementById("workspaceBadge");
 const workspaceTitle = document.getElementById("workspaceTitle");
+const langControlBar = document.getElementById("langControlBar");
 const workspaceDesc = document.getElementById("workspaceDesc");
+const subjectTabs = document.getElementById("subjectTabs");
 const optionTabs = document.getElementById("optionTabs");
 const toolContainer = document.getElementById("toolContainer");
 
 let bankData = { subjects: [], exercises: {} };
 let activeCategory = "ALL";
 let activeLab = null;
+
+// Thông tin hiển thị cho các thẻ nhóm đại diện (Phương án 2)
+const GROUP_META = {
+    "Công nghệ thông tin": {
+        icon: "ri-code-box-line",
+        desc: "Trình biên dịch trực tuyến, sân chơi Sandbox và hệ thống chấm bài tập thuật toán tự động."
+    },
+    "Khoa học tự nhiên": {
+        icon: "ri-flask-line",
+        desc: "Phòng thí nghiệm mô phỏng trực quan, tính toán định lượng có sai số và cân bằng phản ứng."
+    },
+    "Ngoại ngữ": {
+        icon: "ri-translate-2",
+        desc: "Luyện nghe chép chính tả đa tốc độ và kiểm tra phát âm chuẩn giọng bản xứ qua micro."
+    }
+};
 
 function escapeHtml(text) {
     return String(text || "")
@@ -162,7 +186,6 @@ function setupCodeEditor(textareaId, lang) {
 const DEV_SUFFIX = "_dev";
 
 // Tự thêm 1 tab "Đang phát triển" vào các môn Vật lý (phy_*), Hóa học (chem_*), Sinh học (bio_*)
-// Nhận diện môn theo tiền tố id của các công cụ có sẵn nên không cần sửa practice-bank.json
 function addDevelopmentTasks() {
     if (!document.getElementById("devBadgeStyle")) {
         const style = document.createElement("style");
@@ -260,6 +283,7 @@ async function initPracticePage() {
 
 function showSubjectList() {
     stopListening();
+    cleanupEnglishWorkspace();
     if (activeLab) {
         try {
             if (typeof activeLab.destroy === "function") {
@@ -270,13 +294,19 @@ function showSubjectList() {
         }
         activeLab = null;
     }
-    toolContainer.innerHTML = ""; // Dọn sạch DOM của lab để giải phóng bộ nhớ/WebGL
+    toolContainer.innerHTML = "";
     practiceWorkspaceView.style.display = "none";
     subjectSelectView.style.display = "block";
     window.scrollTo(0, 0);
 }
 
 backToSubjectsBtn.addEventListener("click", showSubjectList);
+
+function selectCategory(cat) {
+    activeCategory = cat;
+    renderCategoryFilters();
+    applySearchAndFilter();
+}
 
 function renderCategoryFilters() {
     const categories = ["ALL", ...new Set(bankData.subjects.map(s => s.category))];
@@ -286,12 +316,8 @@ function renderCategoryFilters() {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "cat-btn" + (cat === activeCategory ? " active" : "");
-        btn.textContent = cat === "ALL" ? "Tất cả môn" : cat;
-        btn.onclick = () => {
-            activeCategory = cat;
-            renderCategoryFilters();
-            applySearchAndFilter();
-        };
+        btn.textContent = cat === "ALL" ? "Tất cả nhóm" : cat;
+        btn.onclick = () => selectCategory(cat);
         categoryFilters.appendChild(btn);
     });
 }
@@ -311,7 +337,14 @@ function applySearchAndFilter() {
         return haystack.includes(keyword);
     });
 
-    renderSubjects(matchedSubjects);
+    // Chế độ gom nhóm: Khi đang ở "Tất cả nhóm" và không nhập từ khóa tìm kiếm
+    if (activeCategory === "ALL" && !keyword) {
+        if (groupHeaderBar) groupHeaderBar.style.display = "none";
+        renderGroupedSubjects(matchedSubjects);
+    } else {
+        renderGroupHeaderBar(matchedSubjects.length, Boolean(keyword));
+        renderSubjects(matchedSubjects);
+    }
 
     if (!keyword) {
         directResultsBox.style.display = "none";
@@ -392,15 +425,105 @@ clearSearchBtn.addEventListener("click", () => {
     practiceSearchInput.focus();
 });
 
+// Thanh điều hướng khi đã bấm vào 1 nhóm chuyên ngành
+function renderGroupHeaderBar(count, isSearching) {
+    if (!groupHeaderBar) return;
+    if (isSearching || activeCategory === "ALL") {
+        groupHeaderBar.style.display = "none";
+        return;
+    }
+
+    const meta = GROUP_META[activeCategory] || { icon: "ri-folder-line" };
+    groupHeaderBar.style.display = "flex";
+    groupHeaderBar.innerHTML = `
+      <button type="button" class="group-back-link" id="backToAllGroupsBtn">
+        <i class="ri-arrow-left-line"></i> Tất cả nhóm
+      </button>
+      <div class="group-header-info">
+        <i class="${meta.icon}"></i>
+        <strong>${escapeHtml(activeCategory)}</strong>
+        <span>• Chọn 1 trong ${count} môn học bên dưới</span>
+      </div>
+    `;
+
+    document.getElementById("backToAllGroupsBtn")?.addEventListener("click", () => {
+        selectCategory("ALL");
+    });
+}
+
+// Vẽ các thẻ nhóm đại diện (Phương án 2)
+function renderGroupedSubjects(subjectsList) {
+    subjectGrid.innerHTML = "";
+    subjectGrid.classList.add("is-grouped");
+    emptySubjectMsg.style.display = subjectsList.length === 0 ? "block" : "none";
+
+    const groupsMap = new Map();
+    subjectsList.forEach(sub => {
+        if (!groupsMap.has(sub.category)) {
+            groupsMap.set(sub.category, []);
+        }
+        groupsMap.get(sub.category).push(sub);
+    });
+
+    groupsMap.forEach((subs, categoryName) => {
+        const meta = GROUP_META[categoryName] || {
+            icon: subs[0]?.icon || "ri-folder-open-line",
+            desc: `Tổng hợp các môn thuộc nhóm ${categoryName}.`
+        };
+
+        const hasDev = subs.some(s =>
+            Array.isArray(s.options) && s.options.some(o => String(o.id).endsWith(DEV_SUFFIX))
+        );
+        const statusBadge = hasDev
+            ? `<span class="dev-badge"><i class="ri-settings-3-line"></i> Đang hoàn thiện</span>`
+            : `<span class="dev-badge improving"><i class="ri-sparkling-2-line"></i> Đang cải tiến</span>`;
+
+        const totalTools = subs.reduce((sum, s) => {
+            const realOpts = (s.options || []).filter(o => !String(o.id).endsWith(DEV_SUFFIX));
+            return sum + realOpts.length;
+        }, 0);
+
+        const subjectPillsHtml = subs.map(s => {
+            const subIsDev = Array.isArray(s.options) && s.options.some(o => String(o.id).endsWith(DEV_SUFFIX));
+            return `
+              <span class="group-sub-pill ${subIsDev ? "is-dev" : ""}">
+                <i class="${s.icon}"></i> ${escapeHtml(s.name)}
+              </span>
+            `;
+        }).join("");
+
+        const card = document.createElement("div");
+        card.className = "card subject-card group-card";
+        card.innerHTML = `
+          <div class="group-card-top">
+            <span class="group-icon-box"><i class="${meta.icon}"></i></span>
+            <div class="group-card-badges">
+              <span class="chip">${subs.length} môn học</span>
+              ${statusBadge}
+            </div>
+          </div>
+          <h2 class="group-card-title">${escapeHtml(categoryName)}</h2>
+          <p class="group-card-desc">${escapeHtml(meta.desc)}</p>
+          <div class="group-subject-pills">${subjectPillsHtml}</div>
+          <div class="group-card-footer">
+            <span>${totalTools} công cụ &amp; bài luyện</span>
+            <strong class="group-card-cta">Chọn môn học <i class="ri-arrow-right-line"></i></strong>
+          </div>
+        `;
+        card.onclick = () => selectCategory(categoryName);
+        subjectGrid.appendChild(card);
+    });
+}
+
+// Vẽ danh sách các thẻ môn học cụ thể sau khi chọn nhóm hoặc tìm kiếm
 function renderSubjects(subjectsList) {
     subjectGrid.innerHTML = "";
+    subjectGrid.classList.remove("is-grouped");
     emptySubjectMsg.style.display = subjectsList.length === 0 ? "block" : "none";
 
     subjectsList.forEach(sub => {
         const isDev = Array.isArray(sub.options) &&
             sub.options.some(o => String(o.id).endsWith(DEV_SUFFIX));
-        // Môn chưa có bài tập thật (Lý, Hóa, Sinh): "Đang hoàn thiện"
-        // Các môn còn lại (C++, JavaScript, Anh, Trung, Nhật): "Đang cải tiến"
         const devBadge = isDev
             ? `<span class="dev-badge"><i class="ri-settings-3-line"></i> Đang hoàn thiện</span>`
             : `<span class="dev-badge improving"><i class="ri-sparkling-2-line"></i> Đang cải tiến</span>`;
@@ -408,7 +531,7 @@ function renderSubjects(subjectsList) {
         const card = document.createElement("div");
         card.className = "card subject-card";
         card.innerHTML = `
-      <span class="chip">${escapeHtml(sub.category)}</span>${devBadge}
+      <div><span class="chip">${escapeHtml(sub.category)}</span>${devBadge}</div>
       <h2 style="margin-top:8px;"><i class="${sub.icon}"></i> ${escapeHtml(sub.name)}</h2>
       <p style="font-size:0.9rem;color:#94a3b8;">${escapeHtml(sub.desc)}</p>
     `;
@@ -424,8 +547,56 @@ function openSubjectWorkspace(subject, targetOptionId = null, targetExerciseIdx 
     workspaceBadge.textContent = subject.category;
     workspaceTitle.textContent = subject.name;
     workspaceDesc.textContent = subject.desc;
-    optionTabs.innerHTML = "";
 
+    // Thanh chuyển nhanh giữa các môn cùng chuyên ngành ngay trong workspace
+    // Thanh chuyển nhanh giữa các môn cùng chuyên ngành (ẩn với Ngoại ngữ vì đã chọn ở ngoài)
+    if (subjectTabs) {
+        const siblings = bankData.subjects.filter(s => s.category === subject.category);
+        subjectTabs.innerHTML = "";
+        if (siblings.length > 1 && subject.category !== "Ngoại ngữ") {
+            subjectTabs.style.display = "flex";
+            siblings.forEach(sib => {
+                const sBtn = document.createElement("button");
+                sBtn.type = "button";
+                sBtn.className = "subject-switch-btn" + (sib.id === subject.id ? " active" : "");
+                sBtn.innerHTML = `<i class="${sib.icon}"></i> ${escapeHtml(sib.name)}`;
+                sBtn.onclick = () => {
+                    if (sib.id !== subject.id) {
+                        openSubjectWorkspace(sib);
+                    }
+                };
+                subjectTabs.appendChild(sBtn);
+            });
+        } else {
+            subjectTabs.style.display = "none";
+        }
+    }
+
+    // Nếu là môn Tiếng Anh: kích hoạt bố cục chọn trình độ, tra từ & sổ tay từ vựng
+    if (subject.id === "english") {
+        initEnglishWorkspace({
+            subject,
+            bankData,
+            optionTabs,
+            toolContainer,
+            controlBar: langControlBar,
+            callbacks: {
+                escapeHtml,
+                playSample,
+                showSpeechNotes,
+                renderDiffHtml,
+                listenSpeech,
+                stopListening,
+                gradeSpeechText
+            }
+        });
+        window.scrollTo(0, 0);
+        return;
+    } else {
+        cleanupEnglishWorkspace();
+    }
+
+    optionTabs.innerHTML = "";
     const activeOptionId = targetOptionId || (subject.options[0] ? subject.options[0].id : null);
 
     subject.options.forEach(opt => {

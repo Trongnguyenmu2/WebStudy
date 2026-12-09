@@ -202,12 +202,12 @@
 
     <div class="app">
         <main>
-            <!-- KHUNG 1: TÌM KIẾM & CHỌN MÔN HỌC -->
+            <!-- KHUNG 1: TÌM KIẾM & CHỌN NHÓM / MÔN HỌC -->
             <section id="subjectSelectView">
                 <div class="head">
                     <div>
                         <h1>Phòng thực hành chuyên ngành</h1>
-                        <p>Tìm nhanh bài tập hoặc chọn môn học để mở không gian luyện tập.</p>
+                        <p>Chọn nhóm chuyên ngành để mở danh sách môn học hoặc tìm nhanh bài tập.</p>
                     </div>
                 </div>
 
@@ -231,7 +231,10 @@
                     <div id="directResultsList" class="direct-list"></div>
                 </div>
 
-                <!-- DANH SÁCH THẺ MÔN HỌC -->
+                <!-- THANH ĐIỀU HƯỚNG KHI ĐANG XEM MỘT NHÓM CỤ THỂ -->
+                <div id="groupHeaderBar" class="group-header-bar" style="display: none;"></div>
+
+                <!-- DANH SÁCH THẺ NHÓM / THẺ MÔN HỌC -->
                 <div id="subjectGrid" class="grid"></div>
                 <p id="emptySubjectMsg" style="display: none; color: #94a3b8; margin-top: 12px;">
                     Không tìm thấy môn học nào khớp với từ khóa của bạn.
@@ -252,6 +255,18 @@
                     </div>
                 </div>
 
+                <!-- Thanh chuyển nhanh giữa các môn cùng nhóm -->
+                <div id="subjectTabs" class="subject-tabs"></div>
+                <!-- Thanh chuyển nhanh giữa các môn cùng nhóm -->
+                <div id="subjectTabs" class="subject-tabs"></div>
+
+                <!-- Thanh trình độ, tra từ & sổ tay từ vựng (hiện khi mở Tiếng Anh) -->
+                <div id="langControlBar" style="display:none;"></div>
+
+                <!-- Thanh chọn công cụ của môn đang mở -->
+                <div id="optionTabs" class="option-tabs"></div>
+                <div id="toolContainer" class="card"></div>
+                <!-- Thanh chọn công cụ của môn đang mở -->
                 <div id="optionTabs" class="option-tabs"></div>
                 <div id="toolContainer" class="card"></div>
             </section>

@@ -13,6 +13,9 @@
       padding: 28px 20px;
       background: #F9F7F7;
     }
+    body.vault-page:not(.is-admin) .admin-only-drive {
+      display: none !important;
+    }
     .vault-wrapper {
       max-width: 1120px;
       margin: 0 auto;
@@ -23,8 +26,15 @@
       gap: 20px;
       align-items: start;
     }
+    .vault-grid.is-user-only {
+      grid-template-columns: minmax(0, 480px);
+      justify-content: center;
+    }
     @media (max-width: 880px) {
-      .vault-grid { grid-template-columns: 1fr; }
+      .vault-grid,
+      .vault-grid.is-user-only {
+        grid-template-columns: 1fr;
+      }
     }
     .field {
       display: flex;
@@ -103,13 +113,13 @@
       </div>
     </div>
 
-    <div class="drive-banner" id="driveBanner">
+    <div class="drive-banner admin-only-drive" id="driveBanner">
       <span id="driveStatusText">Đang kiểm tra kết nối Google Drive...</span>
       <a href="/api/drive/connect" id="connectDriveBtn" class="btn btn-sm" style="display:none;">Kết nối Google Drive ngay</a>
     </div>
 
-    <div class="vault-grid">
-      <!-- Cột trái: Thông tin tài khoản -->
+    <div class="vault-grid" id="vaultGrid">
+      <!-- Cột trái: Thông tin tài khoản (hiển thị cho mọi tài khoản) -->
       <div class="card">
         <h3>Hồ sơ tài khoản</h3>
         <p class="sub" id="userIdBadge"></p>
@@ -138,8 +148,8 @@
         </form>
       </div>
 
-      <!-- Cột phải: Tệp trên Google Drive riêng của tài khoản -->
-      <div class="card">
+      <!-- Cột phải: Tệp trên Google Drive (chỉ hiển thị với Admin) -->
+      <div class="card admin-only-drive" id="driveStorageCard">
         <h3>Tệp lưu trữ riêng của bạn (Google Drive)</h3>
         <p class="sub">Chỉ tài khoản mang đúng ID này mới có quyền xem, tải xuống hoặc xóa các tệp bên dưới.</p>
 
@@ -197,8 +207,10 @@
       .replace(/"/g, "&quot;");
 
     let me = null;
+    const isAdminUser = (user) => String(user?.role || "").toLowerCase() === "admin";
 
     async function refreshFiles() {
+      if (!isAdminUser(me)) return;
       const box = $("filesContainer");
       try {
         const files = await getUserFiles();
@@ -252,21 +264,24 @@
       $("userIdBadge").innerHTML = `ID định danh duy nhất: <code>${esc(me.id)}</code>`;
       $("displayNameInput").value = me.displayName;
 
-      if (me.role === "admin") {
+      if (isAdminUser(me)) {
+        document.body.classList.add("is-admin");
         $("adminLinkBtn").style.display = "inline-flex";
-      }
 
-      const driveInfo = await getVaultStatus();
-      if (driveInfo.connected) {
-        $("driveStatusText").innerHTML = `<strong style="color:#15803d;">● Google Drive đã kết nối</strong> — Dữ liệu đang đồng bộ vào thư mục <code>user_${esc(me.id)}</code>`;
-      } else if (driveInfo.hasClient) {
-        $("driveStatusText").innerHTML = `<strong style="color:#b45309;">● Chưa cấp quyền Google Drive</strong> — Bấm nút bên cạnh để hoàn tất kết nối 1 lần.`;
-        $("connectDriveBtn").style.display = "inline-flex";
+        const driveInfo = await getVaultStatus();
+        if (driveInfo.connected) {
+          $("driveStatusText").innerHTML = `<strong style="color:#15803d;">● Google Drive đã kết nối</strong> — Dữ liệu đang đồng bộ vào thư mục <code>user_${esc(me.id)}</code>`;
+        } else if (driveInfo.hasClient) {
+          $("driveStatusText").innerHTML = `<strong style="color:#b45309;">● Chưa cấp quyền Google Drive</strong> — Bấm nút bên cạnh để hoàn tất kết nối 1 lần.`;
+          $("connectDriveBtn").style.display = "inline-flex";
+        } else {
+          $("driveStatusText").innerHTML = `<strong style="color:#64748b;">● Đang dùng bộ nhớ cục bộ</strong> (điền <code>GOOGLE_CLIENT_ID</code> &amp; <code>GOOGLE_CLIENT_SECRET</code> vào <code>.env</code> để bật Google Drive).`;
+        }
+
+        await refreshFiles();
       } else {
-        $("driveStatusText").innerHTML = `<strong style="color:#64748b;">● Đang dùng bộ nhớ cục bộ</strong> (điền <code>GOOGLE_CLIENT_ID</code> &amp; <code>GOOGLE_CLIENT_SECRET</code> vào <code>.env</code> để bật Google Drive).`;
+        $("vaultGrid")?.classList.add("is-user-only");
       }
-
-      await refreshFiles();
     })();
 
     $("logoutBtn").onclick = () => logoutUser("./login.html");
@@ -295,6 +310,7 @@
     };
 
     $("uploadFileBtn").onclick = async () => {
+      if (!isAdminUser(me)) return;
       const input = $("uploadFileInput");
       const file = input.files?.[0];
       if (!file) {
@@ -318,6 +334,7 @@
 
     $("createFileForm").onsubmit = async (e) => {
       e.preventDefault();
+      if (!isAdminUser(me)) return;
       const name = $("newFileName").value.trim();
       const content = $("newFileContent").value;
       try {

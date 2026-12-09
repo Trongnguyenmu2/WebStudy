@@ -7,8 +7,16 @@
       "icon": "ri-terminal-box-line",
       "desc": "Biên dịch C++17 trực tuyến, chạy thử Input tự do hoặc chấm Test Case.",
       "options": [
-        { "id": "cpp_sandbox", "label": "Sân chơi Code tự do (Sandbox)", "icon": "ri-code-s-slash-line" },
-        { "id": "cpp_challenge", "label": "Giải bài tập có Test Case", "icon": "ri-flask-line" }
+        {
+          "id": "cpp_sandbox",
+          "label": "Sân chơi Code tự do (Sandbox)",
+          "icon": "ri-code-s-slash-line"
+        },
+        {
+          "id": "cpp_challenge",
+          "label": "Giải bài tập có Test Case",
+          "icon": "ri-flask-line"
+        }
       ]
     },
     {
@@ -18,8 +26,16 @@
       "icon": "ri-javascript-line",
       "desc": "Thực thi JS trực tiếp trong luồng cô lập (chống treo lặp vô tận).",
       "options": [
-        { "id": "js_sandbox", "label": "Sân chơi JS Sandbox", "icon": "ri-braces-line" },
-        { "id": "js_challenge", "label": "Giải bài tập thuật toán JS", "icon": "ri-check-double-line" }
+        {
+          "id": "js_sandbox",
+          "label": "Sân chơi JS Sandbox",
+          "icon": "ri-braces-line"
+        },
+        {
+          "id": "js_challenge",
+          "label": "Giải bài tập thuật toán JS",
+          "icon": "ri-check-double-line"
+        }
       ]
     },
     {
@@ -29,9 +45,21 @@
       "icon": "ri-compasses-2-line",
       "desc": "Giải bài tập định lượng có sai số chuẩn và luyện công thức cơ - điện - sóng.",
       "options": [
-        { "id": "phy_lab", "label": "Phòng thí nghiệm ảo (Canvas)", "icon": "ri-pulse-line" },
-        { "id": "phy_calc", "label": "Tính toán định lượng (Sai số)", "icon": "ri-calculator-line" },
-        { "id": "phy_formula", "label": "Luyện công thức & Đơn vị SI", "icon": "ri-function-line" }
+        {
+          "id": "phy_lab",
+          "label": "Phòng thí nghiệm ảo (Canvas)",
+          "icon": "ri-pulse-line"
+        },
+        {
+          "id": "phy_calc",
+          "label": "Tính toán định lượng (Sai số)",
+          "icon": "ri-calculator-line"
+        },
+        {
+          "id": "phy_formula",
+          "label": "Luyện công thức & Đơn vị SI",
+          "icon": "ri-function-line"
+        }
       ]
     },
     {
@@ -41,10 +69,26 @@
       "icon": "ri-flask-line",
       "desc": "Cân bằng phương trình phản ứng tự động đếm nguyên tử và tính toán mol/pH.",
       "options": [
-        { "id": "chem_periodic", "label": "Bảng tuần hoàn & Phản ứng nguyên tố", "icon": "ri-grid-line" },
-        { "id": "chem_lab", "label": "Bàn pha chế hóa chất", "icon": "ri-test-tube-line" },
-        { "id": "chem_balance", "label": "Cân bằng phương trình hóa học", "icon": "ri-scales-3-line" },
-        { "id": "chem_calc", "label": "Tính toán Mol & Nồng độ", "icon": "ri-calculator-line" }
+        {
+          "id": "chem_periodic",
+          "label": "Bảng tuần hoàn & Phản ứng nguyên tố",
+          "icon": "ri-grid-line"
+        },
+        {
+          "id": "chem_lab",
+          "label": "Bàn pha chế hóa chất",
+          "icon": "ri-test-tube-line"
+        },
+        {
+          "id": "chem_balance",
+          "label": "Cân bằng phương trình hóa học",
+          "icon": "ri-scales-3-line"
+        },
+        {
+          "id": "chem_calc",
+          "label": "Tính toán Mol & Nồng độ",
+          "icon": "ri-calculator-line"
+        }
       ]
     },
     {
@@ -54,9 +98,21 @@
       "icon": "ri-dna-line",
       "desc": "Mô phỏng phiên mã ADN → mARN, dịch mã chuỗi axit amin và quy luật di truyền.",
       "options": [
-        { "id": "bio_lab", "label": "Sơ đồ Giải phẫu & Mô hình 3D", "icon": "ri-body-scan-line" },
-        { "id": "bio_dogma", "label": "Phiên mã & Dịch mã (ADN → Protein)", "icon": "ri-dna-line" },
-        { "id": "bio_genetics", "label": "Bài tập Quy luật di truyền", "icon": "ri-node-tree" }
+        {
+          "id": "bio_lab",
+          "label": "Sơ đồ Giải phẫu & Mô hình 3D",
+          "icon": "ri-body-scan-line"
+        },
+        {
+          "id": "bio_dogma",
+          "label": "Phiên mã & Dịch mã (ADN → Protein)",
+          "icon": "ri-dna-line"
+        },
+        {
+          "id": "bio_genetics",
+          "label": "Bài tập Quy luật di truyền",
+          "icon": "ri-node-tree"
+        }
       ]
     },
     {
@@ -64,10 +120,28 @@
       "name": "Tiếng Anh",
       "category": "Ngoại ngữ",
       "icon": "ri-english-input",
-      "desc": "Luyện nghe chép chính tả đa tốc độ và kiểm tra phát âm qua micro.",
+      "desc": "Học & ôn từ vựng theo trình độ, tra từ lưu sổ tay, luyện nghe nói và đọc viết.",
+      "levels": [
+        {
+          "id": "ALL",
+          "label": "Tất cả trình độ"
+        },
+        {
+          "id": "A1-A2",
+          "label": "Cơ bản (A1–A2)"
+        },
+        {
+          "id": "B1-B2",
+          "label": "Trung cấp (B1–B2)"
+        },
+        {
+          "id": "B2+",
+          "label": "Nâng cao (B2 trở lên)"
+        }
+      ],
       "options": [
-        { "id": "en_dictation", "label": "Nghe & Chép chính tả", "icon": "ri-headphone-line" },
-        { "id": "en_speaking", "label": "Luyện phát âm (Micro)", "icon": "ri-mic-line" }
+        { "id": "en_vocab_hub", "label": "Từ vựng (Học & Ôn)", "icon": "ri-book-open-line" },
+        { "id": "en_skills_hub", "label": "4 Kỹ năng (Nghe · Nói · Đọc · Viết)", "icon": "ri-apps-2-line" }
       ]
     },
     {
@@ -77,8 +151,16 @@
       "icon": "ri-translate",
       "desc": "Luyện nghe chép chữ Hán kèm Pinyin và kiểm tra phát âm tiếng Phổ thông.",
       "options": [
-        { "id": "zh_dictation", "label": "Nghe & Chép chính tả", "icon": "ri-headphone-line" },
-        { "id": "zh_speaking", "label": "Luyện phát âm (Micro)", "icon": "ri-mic-line" }
+        {
+          "id": "zh_dictation",
+          "label": "Nghe & Chép chính tả",
+          "icon": "ri-headphone-line"
+        },
+        {
+          "id": "zh_speaking",
+          "label": "Luyện phát âm (Micro)",
+          "icon": "ri-mic-line"
+        }
       ]
     },
     {
@@ -88,12 +170,217 @@
       "icon": "ri-translate-2",
       "desc": "Luyện phản xạ nghe câu giao tiếp và đọc phát âm chuẩn giọng bản xứ.",
       "options": [
-        { "id": "ja_dictation", "label": "Nghe câu tiếng Nhật", "icon": "ri-volume-up-line" },
-        { "id": "ja_speaking", "label": "Luyện nói tiếng Nhật", "icon": "ri-speak-line" }
+        {
+          "id": "ja_dictation",
+          "label": "Nghe câu tiếng Nhật",
+          "icon": "ri-volume-up-line"
+        },
+        {
+          "id": "ja_speaking",
+          "label": "Luyện nói tiếng Nhật",
+          "icon": "ri-speak-line"
+        }
       ]
     }
   ],
   "exercises": {
+    "en_vocab": [
+      {
+        "id": "v_en_1",
+        "level": "A1-A2",
+        "word": "schedule",
+        "phonetic": "/ˈskedʒ.uːl/",
+        "pos": "noun",
+        "meaning": "lịch trình, thời khóa biểu",
+        "example": "I always check my study schedule every morning.",
+        "exampleVi": "Tôi luôn kiểm tra lịch học của mình mỗi sáng."
+      },
+      {
+        "id": "v_en_2",
+        "level": "A1-A2",
+        "word": "improve",
+        "phonetic": "/ɪmˈpruːv/",
+        "pos": "verb",
+        "meaning": "cải thiện, nâng cao",
+        "example": "Practicing every day helps improve your listening skills.",
+        "exampleVi": "Luyện tập mỗi ngày giúp cải thiện kỹ năng nghe của bạn."
+      },
+      {
+        "id": "v_en_3",
+        "level": "B1-B2",
+        "word": "efficient",
+        "phonetic": "/ɪˈfɪʃ.ənt/",
+        "pos": "adjective",
+        "meaning": "hiệu quả, năng suất cao",
+        "example": "Taking short notes is an efficient way to review lessons.",
+        "exampleVi": "Ghi chú ngắn gọn là cách hiệu quả để ôn lại bài học."
+      },
+      {
+        "id": "v_en_4",
+        "level": "B1-B2",
+        "word": "collaborate",
+        "phonetic": "/kəˈlæb.ə.reɪt/",
+        "pos": "verb",
+        "meaning": "hợp tác, cộng tác",
+        "example": "Students collaborate in small groups to finish the project.",
+        "exampleVi": "Sinh viên hợp tác theo nhóm nhỏ để hoàn thành dự án."
+      },
+      {
+        "id": "v_en_5",
+        "level": "B2+",
+        "word": "comprehensive",
+        "phonetic": "/ˌkɒm.prɪˈhen.sɪv/",
+        "pos": "adjective",
+        "meaning": "toàn diện, bao quát sâu rộng",
+        "example": "The report provides a comprehensive analysis of renewable energy.",
+        "exampleVi": "Báo cáo cung cấp một phân tích toàn diện về năng lượng tái tạo."
+      },
+      {
+        "id": "v_en_6",
+        "level": "B2+",
+        "word": "substantiate",
+        "phonetic": "/səbˈstæn.ʃi.eɪt/",
+        "pos": "verb",
+        "meaning": "chứng minh, đưa ra bằng chứng xác thực",
+        "example": "You must substantiate your argument with reliable empirical data.",
+        "exampleVi": "Bạn phải chứng minh lập luận của mình bằng dữ liệu thực nghiệm đáng tin cậy."
+      }
+    ],
+    "en_dictation": [
+      {
+        "level": "A1-A2",
+        "text": "Could you please repeat that sentence more slowly?",
+        "lang": "en-US",
+        "hint": "Cơ bản • Yêu cầu nhắc lại câu"
+      },
+      {
+        "level": "B1-B2",
+        "text": "Consistent daily practice is the key to mastering any foreign language.",
+        "lang": "en-US",
+        "hint": "Trung cấp • Thói quen học tập"
+      },
+      {
+        "level": "B2+",
+        "text": "Technological innovation inevitably reshapes the dynamics of the modern labor market.",
+        "lang": "en-US",
+        "hint": "Nâng cao B2+ • Kinh tế & Công nghệ"
+      }
+    ],
+    "en_speaking": [
+      {
+        "level": "A1-A2",
+        "text": "Learning a new language opens doors to global opportunities.",
+        "lang": "en-US",
+        "hint": "Cơ bản • Chú ý trọng âm từ opportunities"
+      },
+      {
+        "level": "B1-B2",
+        "text": "Effective communication requires both active listening and clear expression.",
+        "lang": "en-US",
+        "hint": "Trung cấp • Ngắt nhịp tự nhiên theo cụm từ"
+      },
+      {
+        "level": "B2+",
+        "text": "Critical thinking enables individuals to evaluate complex arguments objectively.",
+        "lang": "en-US",
+        "hint": "Nâng cao B2+ • Nhấn trọng âm ở evaluate và objectively"
+      }
+    ],
+    "en_reading": [
+      {
+        "level": "A1-A2",
+        "title": "Morning Routines for Better Focus",
+        "passage": "Starting the day without checking your phone can help your brain stay calm. Drinking a glass of water and planning your top three tasks takes only ten minutes, yet it makes your entire morning more productive.",
+        "passageVi": "Bắt đầu ngày mới mà không kiểm tra điện thoại giúp não bộ giữ được sự bình tĩnh. Uống một cốc nước và lên kế hoạch cho ba nhiệm vụ quan trọng nhất chỉ mất mười phút nhưng giúp cả buổi sáng làm việc hiệu quả hơn.",
+        "questions": [
+          {
+            "q": "What is the main benefit of avoiding your phone early in the morning?",
+            "options": [
+              "It saves phone battery",
+              "It helps your brain stay calm",
+              "It gives you extra sleep"
+            ],
+            "answer": "It helps your brain stay calm",
+            "explain": "Câu đầu tiên nêu rõ: 'can help your brain stay calm'."
+          },
+          {
+            "q": "How long does it take to drink water and plan three tasks?",
+            "options": [
+              "Ten minutes",
+              "Thirty minutes",
+              "One hour"
+            ],
+            "answer": "Ten minutes",
+            "explain": "Đoạn văn đề cập: 'takes only ten minutes'."
+          }
+        ]
+      },
+      {
+        "level": "B1-B2",
+        "title": "The Power of Spaced Repetition",
+        "passage": "Cramming information the night before an exam rarely leads to long-term retention. Instead, spaced repetition schedules reviews at increasing intervals just before you are about to forget a concept, strengthening neural connections efficiently.",
+        "passageVi": "Nhồi nhét kiến thức vào đêm trước kỳ thi hiếm khi giúp ghi nhớ dài hạn. Thay vào đó, phương pháp lặp lại ngắt quãng sắp xếp các lần ôn tập theo khoảng cách tăng dần ngay trước khi bạn sắp quên, giúp củng cố liên kết thần kinh một cách hiệu quả.",
+        "questions": [
+          {
+            "q": "Why is cramming before an exam discouraged in the passage?",
+            "options": [
+              "It takes too much time",
+              "It rarely leads to long-term retention",
+              "It requires special software"
+            ],
+            "answer": "It rarely leads to long-term retention",
+            "explain": "Câu mở đầu khẳng định việc học nhồi nhét hiếm khi tạo ra trí nhớ dài hạn."
+          }
+        ]
+      },
+      {
+        "level": "B2+",
+        "title": "Algorithmic Bias in Automated Decision-Making",
+        "passage": "While artificial intelligence promises unprecedented efficiency in hiring and lending, algorithms trained on historical datasets often perpetuate existing societal prejudices. Mitigating such bias demands rigorous auditing, transparent model governance, and diverse engineering teams.",
+        "passageVi": "Mặc dù trí tuệ nhân tạo hứa hẹn mang lại hiệu suất chưa từng có trong tuyển dụng và cấp tín dụng, các thuật toán được huấn luyện trên dữ liệu lịch sử thường duy trì những định kiến xã hội sẵn có. Giảm thiểu sự thiên lệch này đòi hỏi kiểm định nghiêm ngặt, quản trị mô hình minh bạch và đội ngũ kỹ sư đa dạng.",
+        "questions": [
+          {
+            "q": "What causes algorithms to perpetuate societal prejudices according to the text?",
+            "options": [
+              "Lack of computing power",
+              "Being trained on historical datasets",
+              "Strict government regulations"
+            ],
+            "answer": "Being trained on historical datasets",
+            "explain": "Đoạn văn nêu: 'algorithms trained on historical datasets often perpetuate existing societal prejudices'."
+          }
+        ]
+      }
+    ],
+    "en_writing": [
+      {
+        "level": "A1-A2",
+        "title": "Viết đoạn ngắn về thói quen học tiếng Anh",
+        "prompt": "Write 3–4 sentences describing how you practice English every week and which skill you want to improve most.",
+        "minWords": 25,
+        "suggestedWords": ["practice", "schedule", "improve", "vocabulary"],
+        "sampleAnswer": "I usually follow a simple study schedule to practice English four times a week. Every evening, I learn new vocabulary with flashcards and listen to short dialogues. Right now, I want to improve my speaking confidence.",
+        "sampleVi": "Tôi thường theo một lịch học đơn giản để luyện tiếng Anh bốn lần một tuần. Mỗi tối, tôi học từ vựng mới bằng thẻ ghi nhớ và nghe các đoạn hội thoại ngắn. Hiện tại, tôi muốn cải thiện sự tự tin khi nói."
+      },
+      {
+        "level": "B1-B2",
+        "title": "Nêu quan điểm về làm việc nhóm trực tuyến",
+        "prompt": "Write a short paragraph (50–80 words) discussing one advantage and one challenge of collaborating online with teammates.",
+        "minWords": 45,
+        "suggestedWords": ["collaborate", "efficient", "communication", "challenge"],
+        "sampleAnswer": "Collaborating online allows teammates to work together efficiently regardless of their physical location. Digital tools make sharing documents fast and transparent. However, a common challenge is miscommunication when messages lack tone, so teams still need regular voice check-ins.",
+        "sampleVi": "Cộng tác trực tuyến cho phép các thành viên làm việc nhóm hiệu quả bất kể vị trí địa lý. Các công cụ số giúp chia sẻ tài liệu nhanh chóng và minh bạch. Tuy nhiên, một thách thức phổ biến là hiểu nhầm khi tin nhắn thiếu ngữ điệu, vì vậy các nhóm vẫn cần trao đổi trực tiếp định kỳ."
+      },
+      {
+        "level": "B2+",
+        "title": "Lập luận học thuật về ứng dụng AI trong giáo dục",
+        "prompt": "Write an analytical paragraph (70–100 words) evaluating how AI tools affect students' critical thinking skills.",
+        "minWords": 65,
+        "suggestedWords": ["comprehensive", "substantiate", "critical", "evaluate"],
+        "sampleAnswer": "AI tutoring systems can offer comprehensive explanations tailored to individual learning paces, thereby accelerating conceptual understanding. Nevertheless, over-reliance on automated answers risks eroding students' capacity to evaluate sources independently. To preserve critical thinking, learners must treat AI outputs as preliminary drafts and substantiate every conclusion through primary academic evidence.",
+        "sampleVi": "Các hệ thống gia sư AI có thể cung cấp lời giải thích toàn diện phù hợp với tốc độ học của từng cá nhân, qua đó thúc đẩy việc nắm bắt khái niệm. Tuy nhiên, sự phụ thuộc quá mức vào câu trả lời tự động có nguy cơ làm suy giảm khả năng tự đánh giá nguồn tin của người học. Để duy trì tư duy phản biện, người học cần xem phản hồi từ AI như bản nháp ban đầu và chứng minh mọi kết luận bằng bằng chứng học thuật gốc."
+      }
+    ],
     "zh_dictation": [
       {
         "lang": "zh-CN",
@@ -146,9 +433,18 @@
         "prompt": "Nhập vào số nguyên dương n. In ra YES nếu n là số nguyên tố, ngược lại in ra NO.",
         "starterCode": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    // Viết code kiểm tra của bạn ở đây\n    return 0;\n}",
         "testCases": [
-          { "input": "7", "expected": "YES" },
-          { "input": "1", "expected": "NO" },
-          { "input": "12", "expected": "NO" }
+          {
+            "input": "7",
+            "expected": "YES"
+          },
+          {
+            "input": "1",
+            "expected": "NO"
+          },
+          {
+            "input": "12",
+            "expected": "NO"
+          }
         ]
       }
     ],
@@ -164,8 +460,14 @@
         "prompt": "Đọc 1 dòng chuỗi từ readline() và in ra chuỗi đảo ngược của nó.",
         "starterCode": "const s = readline();\n// In ra chuỗi đảo ngược bằng console.log()\n",
         "testCases": [
-          { "input": "hello", "expected": "olleh" },
-          { "input": "DNC2026", "expected": "6202CND" }
+          {
+            "input": "hello",
+            "expected": "olleh"
+          },
+          {
+            "input": "DNC2026",
+            "expected": "6202CND"
+          }
         ]
       }
     ],
@@ -190,13 +492,23 @@
     "phy_formula": [
       {
         "question": "Công thức tính động năng của một vật có khối lượng m đang chuyển động với vận tốc v là:",
-        "options": ["Wđ = 1/2 · m · v²", "Wđ = m · g · h", "Wđ = m · v", "Wđ = 1/2 · k · x²"],
+        "options": [
+          "Wđ = 1/2 · m · v²",
+          "Wđ = m · g · h",
+          "Wđ = m · v",
+          "Wđ = 1/2 · k · x²"
+        ],
         "answer": "Wđ = 1/2 · m · v²",
         "unitInfo": "Đơn vị chuẩn trong hệ SI: Jun (J)"
       },
       {
         "question": "Định luật Ôm cho toàn mạch có suất điện động E, điện trở trong r và điện trở ngoài R:",
-        "options": ["I = E / (R + r)", "I = E / (R - r)", "I = U / r", "I = E · (R + r)"],
+        "options": [
+          "I = E / (R + r)",
+          "I = E / (R - r)",
+          "I = U / r",
+          "I = E · (R + r)"
+        ],
         "answer": "I = E / (R + r)",
         "unitInfo": "Đơn vị cường độ dòng điện: Ampe (A)"
       }
@@ -204,14 +516,27 @@
     "chem_balance": [
       {
         "title": "Phản ứng oxi hóa - khử (Sắt + Axit sunfuric đặc nóng)",
-        "reactants": ["Fe", "H2SO4"],
-        "products": ["Fe2(SO4)3", "SO2", "H2O"],
+        "reactants": [
+          "Fe",
+          "H2SO4"
+        ],
+        "products": [
+          "Fe2(SO4)3",
+          "SO2",
+          "H2O"
+        ],
         "hint": "Fe tăng từ 0 lên +3 (nhường 3e); S giảm từ +6 xuống +4 (nhận 2e)."
       },
       {
         "title": "Đốt cháy hoàn toàn hiđrocacbon",
-        "reactants": ["C4H10", "O2"],
-        "products": ["CO2", "H2O"],
+        "reactants": [
+          "C4H10",
+          "O2"
+        ],
+        "products": [
+          "CO2",
+          "H2O"
+        ],
         "hint": "Cân bằng C và H trước, sau đó nhân đôi toàn bộ hệ số nếu số nguyên tử O bị lẻ."
       }
     ],
@@ -248,31 +573,45 @@
     "bio_genetics": [
       {
         "question": "Ở đậu Hà Lan, alen A quy định hạt vàng trội hoàn toàn so với alen a quy định hạt xanh. Phép lai Aa × Aa cho tỷ lệ kiểu hình ở đời con F1 là:",
-        "options": ["3 hạt vàng : 1 hạt xanh", "1 hạt vàng : 1 hạt xanh", "100% hạt vàng", "1 hạt vàng : 2 hạt xanh"],
+        "options": [
+          "3 hạt vàng : 1 hạt xanh",
+          "1 hạt vàng : 1 hạt xanh",
+          "100% hạt vàng",
+          "1 hạt vàng : 2 hạt xanh"
+        ],
         "answer": "3 hạt vàng : 1 hạt xanh",
         "explain": "F1 có tỷ lệ kiểu gen 1 AA : 2 Aa : 1 aa → 3 trội (A_) : 1 lặn (aa)."
       },
       {
         "question": "Xét 2 cặp gen phân li độc lập, cơ thể có kiểu gen AaBb giảm phân bình thường tạo ra bao nhiêu loại giao tử?",
-        "options": ["4 loại (AB, Ab, aB, ab)", "2 loại (AB, ab)", "3 loại (AA, Aa, aa)", "1 loại (AaBb)"],
+        "options": [
+          "4 loại (AB, Ab, aB, ab)",
+          "2 loại (AB, ab)",
+          "3 loại (AA, Aa, aa)",
+          "1 loại (AaBb)"
+        ],
         "answer": "4 loại (AB, Ab, aB, ab)",
         "explain": "Số loại giao tử = 2ⁿ với n là số cặp gen dị hợp (2² = 4)."
       }
     ],
-    "en_dictation": [
-      { "lang": "en-US", "hint": "Chủ đề: Kỹ thuật phần mềm", "text": "Clean code always looks like it was written by someone who cares." },
-      { "lang": "en-US", "hint": "Chủ đề: Giải thuật", "text": "Premature optimization is the root of all evil in programming." }
-    ],
-    "en_speaking": [
-      { "lang": "en-US", "hint": "Giao tiếp phỏng vấn IT", "text": "I am currently a second year software engineering student." },
-      { "lang": "en-US", "hint": "Thảo luận kỹ thuật", "text": "Could you help me debug this memory leak issue?" }
-    ],
     "ja_dictation": [
-      { "lang": "ja-JP", "hint": "Chào hỏi cơ bản", "text": "はじめまして、よろしくお願いします" },
-      { "lang": "ja-JP", "hint": "Hỏi đường / Địa điểm", "text": "すみません、図書館はどこですか" }
+      {
+        "lang": "ja-JP",
+        "hint": "Chào hỏi cơ bản",
+        "text": "はじめまして、よろしくお願いします"
+      },
+      {
+        "lang": "ja-JP",
+        "hint": "Hỏi đường / Địa điểm",
+        "text": "すみません、図書館はどこですか"
+      }
     ],
     "ja_speaking": [
-      { "lang": "ja-JP", "hint": "Giới thiệu bản thân", "text": "私はソフトウェア工学を勉強しています" }
+      {
+        "lang": "ja-JP",
+        "hint": "Giới thiệu bản thân",
+        "text": "私はソフトウェア工学を勉強しています"
+      }
     ]
   }
 }

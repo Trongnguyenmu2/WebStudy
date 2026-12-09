@@ -282,6 +282,23 @@ db.exec(`
     createdAt TEXT NOT NULL,
     lastLogin TEXT
   );
+  
+  CREATE TABLE IF NOT EXISTS user_vocab (
+    id TEXT PRIMARY KEY,
+    userId TEXT NOT NULL,
+    lang TEXT NOT NULL DEFAULT 'en',
+    word TEXT NOT NULL,
+    phonetic TEXT NOT NULL DEFAULT '',
+    pos TEXT NOT NULL DEFAULT '',
+    meaning TEXT NOT NULL DEFAULT '',
+    example TEXT NOT NULL DEFAULT '',
+    level TEXT NOT NULL DEFAULT 'A1-A2',
+    status TEXT NOT NULL DEFAULT 'saved' CHECK (status IN ('saved', 'learned', 'mastered')),
+    reviewCount INTEGER NOT NULL DEFAULT 0,
+    lastReviewedAt TEXT,
+    createdAt TEXT NOT NULL,
+    UNIQUE(userId, lang, word)
+  );
 
   CREATE TABLE IF NOT EXISTS sessions (
     token TEXT PRIMARY KEY,
@@ -720,7 +737,31 @@ app.post("/api/auth/migrate", (req, res) => {
   res.json({ ok: true, imported });
 });
 
-// ===== 7. API KHO TỆP CÁ NHÂN THEO ĐÚNG ID & HẠN MỨC DUNG LƯỢNG (/api/vault/*) =====
+app.post("/api/auth/request-pro", requireAuth, (req, res) => {
+  if (req.user.role === "admin") {
+    return res.json({ ok: true, message: "Tài khoản Admin đã có dung lượng không giới hạn." });
+  }
+  if (req.user.role === "pro") {
+    return res.json({ ok: true, message: "Tài khoản của bạn đang ở gói Pro (5GB) rồi!" });
+  }
+
+  const contact = String(req.body?.contact || "").trim();
+  if (!contact || contact.length < 3) {
+    return res.status(400).json({ error: "Vui lòng nhập Email, SĐT/Zalo hoặc lời nhắn (ít nhất 3 ký tự)." });
+  }
+
+  const stamp = new Date().toLocaleDateString("vi-VN");
+  const requestTag = `[Xin lên Pro 5GB - ${stamp}]: ${contact}`;
+  const mergedNote = req.user.note ? `${req.user.note} | ${requestTag}` : requestTag;
+
+  db.run("UPDATE accounts SET note = ? WHERE id = ?", [mergedNote.slice(0, 300), req.user.id]);
+  res.json({
+    ok: true,
+    message: "Đã gửi yêu cầu nâng cấp Pro (5GB) thành công! Admin sẽ duyệt tài khoản của bạn.",
+  });
+});
+
+// ===== 7. API KHO TỆP GOOGLE DRIVE (CHỈ ADMIN ĐƯỢC PHÉP - /api/vault/*) =====
 function checkUserQuota(user, incomingBytes) {
   const stats = getUserStorageStats(user);
   if (stats.quotaBytes === null) return null; // Admin không giới hạn
@@ -783,7 +824,7 @@ async function storeUserBinaryFile({ user, originalName, mimeType, buffer, sourc
   return db.get("SELECT * FROM user_files WHERE id = ? AND ownerId = ?", [fileId, ownerId]);
 }
 
-app.get("/api/vault/files", requireAuth, (req, res) => {
+app.get("/api/vault/files", requireAdmin, (req, res) => {
   const rows = db.all(
     "SELECT id, ownerId, name, mimeType, size, source, createdAt FROM user_files WHERE ownerId = ? ORDER BY createdAt DESC",
     [req.user.id]
@@ -797,7 +838,7 @@ app.get("/api/vault/files", requireAuth, (req, res) => {
   });
 });
 
-app.post("/api/vault/files", requireAuth, upload.single("file"), async (req, res) => {
+app.post("/api/vault/files", requireAdmin, upload.single("file"), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: "Chưa chọn tệp để tải lên." });
@@ -820,7 +861,7 @@ app.post("/api/vault/files", requireAuth, upload.single("file"), async (req, res
   }
 });
 
-app.post("/api/vault/files/create", requireAuth, async (req, res) => {
+app.post("/api/vault/files/create", requireAdmin, async (req, res) => {
   try {
     const rawName = String(req.body?.name || "").trim();
     const content = String(req.body?.content ?? "");
@@ -849,7 +890,7 @@ app.post("/api/vault/files/create", requireAuth, async (req, res) => {
   }
 });
 
-app.get("/api/vault/files/:fileId/download", requireAuth, async (req, res) => {
+app.get("/api/vault/files/:fileId/download", requireAdmin, async (req, res) => {
   try {
     const row = db.get(
       "SELECT * FROM user_files WHERE id = ? AND ownerId = ?",
@@ -904,7 +945,7 @@ app.get("/api/vault/files/:fileId/download", requireAuth, async (req, res) => {
   }
 });
 
-app.delete("/api/vault/files/:fileId", requireAuth, async (req, res) => {
+app.delete("/api/vault/files/:fileId", requireAdmin, async (req, res) => {
   try {
     const row = db.get(
       "SELECT * FROM user_files WHERE id = ? AND ownerId = ?",
@@ -935,6 +976,113 @@ app.delete("/api/vault/files/:fileId", requireAuth, async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: "Lỗi khi xóa tệp: " + err.message });
   }
+});
+
+// ===== 7B. API SỔ TAY TỪ VỰNG CÁ NHÂN THEO TÀI KHOẢN (/api/vocab/*) =====
+app.get("/api/vocab", requireAuth, (req, res) => {
+  const lang = String(req.query?.lang || "en").trim().toLowerCase();
+  const rows = db.all(
+    `SELECT id, lang, word, phonetic, pos, meaning, example, level, status, reviewCount, lastReviewedAt, createdAt
+     FROM user_vocab
+     WHERE userId = ? AND lang = ?
+     ORDER BY createdAt DESC`,
+    [req.user.id, lang]
+  );
+  res.json({ items: rows });
+});
+
+app.post("/api/vocab", requireAuth, (req, res) => {
+  const lang = String(req.body?.lang || "en").trim().toLowerCase();
+  const rawWord = String(req.body?.word || "").trim();
+  const normalizedWord = rawWord.toLowerCase();
+
+  if (!normalizedWord || normalizedWord.length > 100) {
+    return res.status(400).json({ error: "Từ vựng không hợp lệ." });
+  }
+
+  const phonetic = String(req.body?.phonetic || "").trim();
+  const pos = String(req.body?.pos || "").trim();
+  const meaning = String(req.body?.meaning || "").trim();
+  const example = String(req.body?.example || "").trim();
+  const level = String(req.body?.level || "A1-A2").trim();
+  const requestedStatus = ["saved", "learned", "mastered"].includes(req.body?.status)
+    ? req.body.status
+    : "saved";
+  const nowIso = new Date().toISOString();
+
+  const existing = db.get(
+    "SELECT * FROM user_vocab WHERE userId = ? AND lang = ? AND word = ?",
+    [req.user.id, lang, normalizedWord]
+  );
+
+  if (existing) {
+    const rank = { saved: 1, learned: 2, mastered: 3 };
+    const nextStatus =
+      rank[requestedStatus] >= rank[existing.status] ? requestedStatus : existing.status;
+
+    db.run(
+      `UPDATE user_vocab
+       SET phonetic = COALESCE(NULLIF(?, ''), phonetic),
+           pos = COALESCE(NULLIF(?, ''), pos),
+           meaning = COALESCE(NULLIF(?, ''), meaning),
+           example = COALESCE(NULLIF(?, ''), example),
+           level = COALESCE(NULLIF(?, ''), level),
+           status = ?
+       WHERE id = ? AND userId = ?`,
+      [phonetic, pos, meaning, example, level, nextStatus, existing.id, req.user.id]
+    );
+
+    const updated = db.get("SELECT * FROM user_vocab WHERE id = ?", [existing.id]);
+    return res.json({ item: updated, isNew: false });
+  }
+
+  const id = "voc_" + Date.now() + "_" + crypto.randomBytes(2).toString("hex");
+  db.run(
+    `INSERT INTO user_vocab (id, userId, lang, word, phonetic, pos, meaning, example, level, status, reviewCount, lastReviewedAt, createdAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ?)`,
+    [id, req.user.id, lang, normalizedWord, phonetic, pos, meaning, example, level, requestedStatus, nowIso]
+  );
+
+  const created = db.get("SELECT * FROM user_vocab WHERE id = ?", [id]);
+  res.status(201).json({ item: created, isNew: true });
+});
+
+app.patch("/api/vocab/:id/review", requireAuth, (req, res) => {
+  const row = db.get(
+    "SELECT * FROM user_vocab WHERE id = ? AND userId = ?",
+    [req.params.id, req.user.id]
+  );
+  if (!row) {
+    return res.status(404).json({ error: "Không tìm thấy từ vựng trong kho của bạn." });
+  }
+
+  const remembered = Boolean(req.body?.remembered);
+  const nextCount = remembered ? Number(row.reviewCount || 0) + 1 : 0;
+  const nextStatus = remembered ? (nextCount >= 3 ? "mastered" : "learned") : "saved";
+  const nowIso = new Date().toISOString();
+
+  db.run(
+    `UPDATE user_vocab
+     SET reviewCount = ?, status = ?, lastReviewedAt = ?
+     WHERE id = ? AND userId = ?`,
+    [nextCount, nextStatus, nowIso, row.id, req.user.id]
+  );
+
+  const updated = db.get("SELECT * FROM user_vocab WHERE id = ?", [row.id]);
+  res.json({ item: updated });
+});
+
+app.delete("/api/vocab/:id", requireAuth, (req, res) => {
+  const row = db.get(
+    "SELECT id FROM user_vocab WHERE id = ? AND userId = ?",
+    [req.params.id, req.user.id]
+  );
+  if (!row) {
+    return res.status(404).json({ error: "Không tìm thấy từ vựng cần xóa." });
+  }
+
+  db.run("DELETE FROM user_vocab WHERE id = ? AND userId = ?", [row.id, req.user.id]);
+  res.json({ ok: true });
 });
 
 // ===== 8. API QUẢN TRỊ ADMIN (/api/admin/*) =====
@@ -1009,28 +1157,4 @@ app.use(express.static(__dirname, { index: "index.html" }));
 app.listen(PORT, () => {
   console.log(`Study Web đang chạy tại: http://localhost:${PORT}`);
   console.log(`Google Drive Sync: ${getDriveService() ? "ĐÃ KẾT NỐI" : "Chưa cấu hình (đang dùng bộ nhớ đệm cục bộ)"}`);
-});
-
-app.post("/api/auth/request-pro", requireAuth, (req, res) => {
-  if (req.user.role === "admin") {
-    return res.json({ ok: true, message: "Tài khoản Admin đã có dung lượng không giới hạn." });
-  }
-  if (req.user.role === "pro") {
-    return res.json({ ok: true, message: "Tài khoản của bạn đang ở gói Pro (5GB) rồi!" });
-  }
-
-  const contact = String(req.body?.contact || "").trim();
-  if (!contact || contact.length < 3) {
-    return res.status(400).json({ error: "Vui lòng nhập Email, SĐT/Zalo hoặc lời nhắn (ít nhất 3 ký tự)." });
-  }
-
-  const stamp = new Date().toLocaleDateString("vi-VN");
-  const requestTag = `[Xin lên Pro 5GB - ${stamp}]: ${contact}`;
-  const mergedNote = req.user.note ? `${req.user.note} | ${requestTag}` : requestTag;
-
-  db.run("UPDATE accounts SET note = ? WHERE id = ?", [mergedNote.slice(0, 300), req.user.id]);
-  res.json({
-    ok: true,
-    message: "Đã gửi yêu cầu nâng cấp Pro (5GB) thành công! Admin sẽ duyệt tài khoản của bạn.",
-  });
 });
