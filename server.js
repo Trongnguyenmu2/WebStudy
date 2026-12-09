@@ -7,6 +7,11 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
+import { GoogleGenAI, Type } from "@google/genai";
+
+const geminiClient = process.env.GEMINI_API_KEY
+  ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
+  : null;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -465,7 +470,7 @@ function getSessionUser(req) {
 // ===== 4. EXPRESS & BẢO MẬT ĐƯỜNG DẪN =====
 const app = express();
 app.disable("x-powered-by");
-app.use(express.json({ limit: "15mb" }));
+app.use(express.json({ limit: "25mb" }));
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -964,7 +969,7 @@ app.delete("/api/vault/files/:fileId", requireAdmin, async (req, res) => {
     } else {
       const drive = getDriveService();
       if (drive) {
-        await drive.files.delete({ fileId: row.driveFileId }).catch(() => {});
+        await drive.files.delete({ fileId: row.driveFileId }).catch(() => { });
       }
     }
 
@@ -1150,6 +1155,227 @@ app.delete("/api/admin/users/:id", requireAdmin, (req, res) => {
   db.run("DELETE FROM user_files WHERE ownerId = ?", [targetId]);
   db.run("DELETE FROM accounts WHERE id = ?", [targetId]);
   res.json({ ok: true });
+});
+
+// ===== 9. API AI TỰ GIẢI & CHUẨN HÓA ĐỀ THI (STREAMING TIẾN ĐỘ) =====
+const SOLVED_EXAM_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    suggestedTitle: {
+      type: Type.STRING,
+      description: "Tên bộ đề ngắn gọn gợi ý từ nội dung tài liệu"
+    },
+    suggestedCategory: {
+      type: Type.STRING,
+      description: "Tên môn học ngắn gọn (VD: Xác suất thống kê, CTDL, Tiếng Anh, C++)"
+    },
+    solvedItems: {
+      type: Type.ARRAY,
+      description: "Danh sách từng câu hỏi đã giải để hiển thị kiểm tra và chỉnh sửa",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          number: { type: Type.INTEGER, description: "Số thứ tự câu hỏi" },
+          question: { type: Type.STRING, description: "Nội dung câu hỏi (kèm dữ kiện bảng/đề chung nếu có)" },
+          options: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+            description: "Các phương án trả lời (bỏ tiền tố A., B., C., D.)"
+          },
+          correctAnswer: {
+            type: Type.STRING,
+            description: "Nội dung đáp án đúng, khớp 100% với 1 phần tử trong options"
+          },
+          explanation: {
+            type: Type.STRING,
+            description: "Giải thích ngắn gọn bằng tiếng Việt (kèm công thức/bước tính chính)"
+          }
+        },
+        required: ["number", "question", "options", "correctAnswer", "explanation"]
+      }
+    },
+    formattedText: {
+      type: Type.STRING,
+      description: "Toàn bộ bộ đề đã giải đáp án và giải thích, định dạng tuân thủ 100% templates trong form.json"
+    }
+  },
+  required: ["suggestedTitle", "suggestedCategory", "solvedItems", "formattedText"]
+};
+
+// Nhận biết lỗi quá tải/giới hạn của Gemini để thử lại
+function isOverloadedAiError(err) {
+  const msg = String(err?.message || "");
+  return err?.status === 503 || err?.status === 429 || /UNAVAILABLE|high demand|overloaded|RESOURCE_EXHAUSTED/i.test(msg);
+}
+
+// Lấy danh sách model Flash thật sự được key của bạn hỗ trợ, tránh đoán sai tên model
+let cachedModelNames = null;
+async function getCandidateModels() {
+  if (process.env.GEMINI_MODEL) return [process.env.GEMINI_MODEL];
+  if (cachedModelNames) return cachedModelNames;
+
+  try {
+    const names = [];
+    const pager = await geminiClient.models.list();
+    for await (const m of pager) {
+      const name = String(m.name || "").replace(/^models\//, "");
+      const actions = m.supportedActions || m.supported_actions || [];
+      const isFlash = /flash/i.test(name) && !/image|tts|live|embedding|audio/i.test(name);
+      if (isFlash && actions.includes("generateContent")) names.push(name);
+    }
+    if (names.length > 0) {
+      // Ưu tiên bản có số phiên bản mới hơn (ví dụ 3.x trước 2.x)
+      names.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+      cachedModelNames = names.slice(0, 3);
+      console.log("[Gemini] Model Flash khả dụng:", cachedModelNames.join(", "));
+      return cachedModelNames;
+    }
+  } catch (err) {
+    console.warn("[Gemini] Không lấy được danh sách model:", err.message);
+  }
+  return ["gemini-2.5-flash"];
+}
+
+// Đổi lỗi kỹ thuật thành thông báo tiếng Việt dễ hiểu cho người dùng
+function friendlyAiError(err) {
+  if (isOverloadedAiError(err)) {
+    return "Máy chủ AI đang quá tải lúc này. Hệ thống đã thử lại nhiều lần nhưng chưa được. Bạn đợi vài phút rồi bấm giải lại nhé.";
+  }
+  const msg = String(err?.message || "");
+  if (err?.status === 404 || /not found|not supported for generateContent/i.test(msg)) {
+    return "Model AI không còn khả dụng với khóa API hiện tại. Kiểm tra lại GEMINI_API_KEY hoặc đặt GEMINI_MODEL trong .env.";
+  }
+  return msg.slice(0, 300) || "AI không thể xử lý tệp đề này. Vui lòng thử lại.";
+}
+
+app.post("/api/ai/format-exam", async (req, res) => {
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders?.();
+
+  const sendEvent = (payload) => {
+    res.write(`data: ${JSON.stringify(payload)}\n\n`);
+  };
+
+  try {
+    if (!geminiClient) {
+      sendEvent({
+        type: "error",
+        error: "Máy chủ chưa có GEMINI_API_KEY trong tệp .env. Hãy thêm khóa và khởi động lại server."
+      });
+      return res.end();
+    }
+
+    const {
+      rawText = "",
+      fileBase64 = "",
+      mimeType = "",
+      templates = null
+    } = req.body || {};
+
+    if (!String(rawText).trim() && !fileBase64) {
+      sendEvent({ type: "error", error: "Vui lòng tải tệp đề hoặc dán nội dung câu hỏi trước." });
+      return res.end();
+    }
+
+    const templateGuide = templates
+      ? `\n\nQUY TẮC ĐỊNH DẠNG BẮT BUỘC (từ form.json):\n${JSON.stringify(templates, null, 2)}\n\nXuất trường 'formattedText' tuân thủ chính xác các ký hiệu phân tách của templates ở trên.`
+      : "";
+
+    const prompt = [
+      "Bạn là chuyên gia giải đề và biên soạn ngân hàng câu hỏi cho Study Web.",
+      "Nhiệm vụ:",
+      "1. Đọc toàn bộ câu hỏi từ văn bản hoặc tệp đính kèm (PDF, ảnh chụp đề thi, tài liệu).",
+      "2. Nếu nhiều câu dùng chung một bảng số liệu hoặc đề bài chung phía trên, hãy tóm tắt ngắn gọn dữ kiện đó vào đầu mỗi câu để khi trộn đề người học vẫn đủ số liệu làm bài.",
+      "3. Tự tính toán và giải chính xác từng câu chưa có đáp án.",
+      "4. Điền đáp án đúng vào 'correctAnswer' (trùng khớp 100% với một phần tử trong 'options') và viết lời giải thích ngắn gọn bằng tiếng Việt vào 'explanation'.",
+      "5. Trong 'formattedText', xuất đúng định dạng hệ thống yêu cầu, không kèm dấu ``` markdown thừa.",
+      templateGuide
+    ].join("\n");
+
+    const parts = [{ text: prompt }];
+    if (fileBase64 && mimeType) {
+      parts.push({ inlineData: { data: fileBase64, mimeType } });
+    }
+    if (String(rawText).trim()) {
+      parts.push({ text: `Nội dung đề cần xử lý:\n${String(rawText).trim()}` });
+    }
+
+    sendEvent({ type: "progress", count: 0, current: 0, chars: 0, stage: "Đang gửi tệp cho AI..." });
+
+    const candidateModels = await getCandidateModels();
+    let stream = null;
+    let lastModelErr = null;
+
+    // Gặp lỗi quá tải (503/429) thì thử lại tối đa 4 lần cho mỗi model, cách nhau tăng dần (5s, 10s, 15s)
+    outer: for (const modelName of candidateModels) {
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        try {
+          stream = await geminiClient.models.generateContentStream({
+            model: modelName,
+            contents: parts,
+            config: {
+              responseMimeType: "application/json",
+              responseSchema: SOLVED_EXAM_SCHEMA,
+              temperature: 0.2
+            }
+          });
+          break outer;
+        } catch (mErr) {
+          lastModelErr = mErr;
+          if (!isOverloadedAiError(mErr) || attempt === 4) break;
+          sendEvent({
+            type: "progress", count: 0, current: 0, chars: 0,
+            stage: `AI đang quá tải, thử lại lần ${attempt + 1}...`
+          });
+          await new Promise((resolve) => setTimeout(resolve, attempt * 5000));
+        }
+      }
+    }
+
+    if (!stream) {
+      throw lastModelErr || new Error("Không kết nối được tới model Gemini.");
+    }
+
+    let fullText = "";
+    let lastCount = 0;
+    let lastNumber = 0;
+
+    for await (const chunk of stream) {
+      const piece = chunk.text || "";
+      fullText += piece;
+
+      // Số câu đã hoàn thành (đếm trường explanation) và số thứ tự câu đang được giải
+      const currentCount = (fullText.match(/"explanation"\s*:/g) || []).length;
+      const numbers = [...fullText.matchAll(/"number"\s*:\s*(\d+)/g)];
+      const currentNumber = numbers.length ? Number(numbers[numbers.length - 1][1]) : lastNumber;
+      lastCount = currentCount;
+      lastNumber = currentNumber;
+
+      // Gửi mỗi khi nhận được dữ liệu mới để giao diện không bị đứng ở 0
+      sendEvent({
+        type: "progress",
+        count: lastCount,
+        current: lastNumber,
+        chars: fullText.length,
+        stage: lastNumber > 0 ? `Đang giải câu ${lastNumber}...` : "AI đang đọc và phân tích đề..."
+      });
+    }
+
+    sendEvent({ type: "progress", count: lastCount, current: lastNumber, chars: fullText.length, stage: "Đang hoàn tất kết quả..." });
+
+    const parsed = JSON.parse(fullText || "{}");
+    sendEvent({ type: "done", data: parsed });
+    res.end();
+  } catch (err) {
+    console.error("[AI Format Exam Error]:", err);
+    sendEvent({
+      type: "error",
+      error: friendlyAiError(err)
+    });
+    res.end();
+  }
 });
 
 app.use(express.static(__dirname, { index: "index.html" }));

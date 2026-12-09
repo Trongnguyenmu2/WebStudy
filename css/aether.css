@@ -124,3 +124,227 @@ body.ae #deckSearchInput:focus { border-color: #000 !important; box-shadow: none
 }
 @media (prefers-reduced-motion: reduce) { .ae * { transition: none !important; } }
 
+/* ===== Hiệu ứng loading chữ ký viết tay "nguyxnzxje" ===== */
+body.ae .ng-loader-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 250px;
+  padding: 24px 14px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  text-align: center;
+}
+
+body.ae .ng-sig-svg {
+  width: 100%;
+  max-width: 310px;
+  height: auto;
+  overflow: visible;
+  margin-bottom: 10px;
+}
+
+body.ae .ng-sig-stroke {
+  fill: none;
+  stroke: #111111;
+  stroke-width: 2.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: var(--len, 120);
+  stroke-dashoffset: var(--len, 120);
+  animation: ngSignatureDraw 3.3s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+  animation-delay: var(--d, 0s);
+}
+
+body.ae .ng-sig-swash {
+  stroke-width: 2;
+}
+
+@keyframes ngSignatureDraw {
+  0% {
+    stroke-dashoffset: var(--len, 120);
+    opacity: 0.2;
+  }
+  12% {
+    opacity: 1;
+  }
+  65% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  88% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+body.ae .ng-loader-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: #fffbd1;
+  border: 1px solid #000;
+  border-radius: 99px;
+  font: 500 0.85rem var(--mono-ae);
+  color: #000;
+  margin-bottom: 6px;
+}
+
+body.ae .ng-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #1a7f37;
+  animation: ngDotPulse 1s ease-in-out infinite;
+}
+
+@keyframes ngDotPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.45); opacity: 0.45; }
+}
+
+/* ===== Khung kiểm tra đáp án & chỉnh sửa trực tiếp từng câu ===== */
+body.ae .ai-review-banner {
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  background: #fffbd1;
+  border: 1px solid #000;
+  border-radius: 8px;
+  font-size: 0.83rem;
+  color: #111827;
+}
+
+body.ae .ai-q-review-card {
+  padding: 12px;
+  margin-bottom: 12px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: #111827;
+}
+
+body.ae .ai-q-review-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+body.ae .ai-q-del-btn {
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: #fdf1f0;
+  color: #b42318;
+  border: 1px solid #fca5a5;
+  font: 500 0.74rem var(--mono-ae);
+  cursor: pointer;
+}
+
+body.ae .ai-q-del-btn:hover {
+  background: #b42318;
+  color: #fff;
+}
+
+body.ae .ai-inline-textarea {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: 600 0.88rem/1.45 inherit;
+  color: #111827;
+  background: #f9fafb;
+  resize: vertical;
+  margin-bottom: 8px;
+}
+
+body.ae .ai-inline-textarea:focus {
+  outline: none;
+  border-color: #000;
+  background: #fff;
+}
+
+body.ae .ai-opts-edit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body.ae .ai-opt-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+
+body.ae .ai-opt-edit-row.is-correct {
+  background: #f3faf0;
+  border-color: #1a7f37;
+}
+
+body.ae .ai-opt-pick-btn {
+  flex: 0 0 26px;
+  height: 26px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: #f3f4f7;
+  color: #374151;
+  font: 600 0.76rem var(--mono-ae);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+body.ae .ai-opt-pick-btn.active {
+  background: #1a7f37;
+  border-color: #1a7f37;
+  color: #ffffff;
+}
+
+body.ae .ai-inline-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 4px 6px;
+  font-size: 0.86rem;
+  color: #111827;
+}
+
+body.ae .ai-inline-input:focus {
+  outline: none;
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #000;
+}
+
+body.ae .ai-explain-edit-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--line);
+  font-size: 0.82rem;
+  color: #4b5262;
+}
+
+body.ae .ai-explain-edit-box label {
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+body.ae .ai-inline-input.is-explain {
+  font-style: italic;
+  color: #4b5262;
+}

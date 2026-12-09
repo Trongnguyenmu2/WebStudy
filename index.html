@@ -69,7 +69,7 @@
           <ol class="ae-steps">
             <li>
               <div><strong>Thêm đề</strong>
-                <p>Dán văn bản hoặc mở file .json có sẵn.</p>
+                <p>Dán câu hỏi hoặc tải tệp (.pdf, .docx, .txt, ảnh) — AI tự giải đáp án.</p>
               </div><span>001</span>
             </li>
             <li>
@@ -113,36 +113,59 @@
       </div>
     </section>
 
-    <!-- TRANG 2: THÊM ĐỀ -->
+    <!-- TRANG 2: THÊM ĐỀ (AI TỰ GIẢI & CHUẨN HÓA) -->
     <section class="view" id="viewAdd">
       <div class="ae-pagehead">
         <h1>Thêm đề</h1>
-        <p>Tạo từ văn bản thô hoặc mở file .json có sẵn.</p>
+        <p>Tải tệp đề (.pdf, .docx, .txt, ảnh chụp đề) hoặc dán câu hỏi chưa có đáp án — AI sẽ tự giải và đưa vào đúng định dạng làm bài.</p>
       </div>
       <div class="two">
         <div class="card">
-          <h2>Từ văn bản</h2>
-          <input type="file" id="txtInput" accept=".txt,.docx,.md">
-          <textarea id="rawInput" rows="8" placeholder="Hoặc dán nội dung câu hỏi vào đây..."></textarea>
+          <h2>Nhập đề hoặc tải tệp lên</h2>
+          <input type="file" id="txtInput" accept=".txt,.docx,.md,.pdf,.png,.jpg,.jpeg,.webp">
+          <div id="selectedFileBadge" style="display:none;margin:8px 0;padding:8px 12px;border-radius:8px;background:#fffbd1;border:1px solid #000;font-size:0.85rem;justify-content:space-between;align-items:center;gap:8px;">
+            <span id="selectedFileName"></span>
+            <button type="button" id="clearFileBtn" class="ghost" style="padding:3px 8px;font-size:0.78rem;">Bỏ tệp</button>
+          </div>
+
+          <textarea id="rawInput" rows="8" placeholder="Dán nội dung câu hỏi vào đây (có thể chưa có đáp án) hoặc chọn tệp đề ở phía trên..."></textarea>
+
           <div class="field-row">
             <input type="text" id="deckTitle" placeholder="Tên bộ đề (VD: Con trỏ C++)">
             <input type="text" id="deckCategory" placeholder="Môn học (VD: C++)">
           </div>
-          <button id="createDeckBtn" class="ae-btn" style="margin-top: 12px;">Phân tích &amp; lưu vào thư viện</button>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+            <button type="button" id="aiSolveBtn" class="ae-btn">
+              <i class="ri-sparkling-2-line"></i> AI tự giải &amp; chuẩn hóa đề
+            </button>
+            <button type="button" id="createDeckBtn" class="ae-btn" style="background:#fff;color:#000;border:1px solid var(--line);">
+              Phân tích &amp; lưu vào thư viện
+            </button>
+          </div>
+          <div id="aiStatusMsg" style="margin-top:10px;font-size:0.86rem;"></div>
         </div>
 
         <div class="card">
-          <h2>Từ file .json</h2>
-          <input type="file" id="jsonDeckInput" accept=".json">
-          <pre id="previewOutput">Chưa nạp bộ đề nào...</pre>
-          <button id="startStudyBtn" class="ae-btn" style="display: none; margin-top: 12px;">Bắt đầu làm bài</button>
+          <h2>Xem trước đáp án &amp; giải thích</h2>
+          <div id="previewOutput" style="max-height:400px;overflow-y:auto;font-size:0.9rem;color:#4b5262;">
+            Chưa có dữ liệu xem trước. Hãy tải tệp đề hoặc dán câu hỏi rồi bấm <strong>AI tự giải &amp; chuẩn hóa đề</strong>.
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+            <button type="button" id="saveSolvedDeckBtn" class="ae-btn" style="display:none;">
+              Lưu vào thư viện
+            </button>
+            <button type="button" id="startStudyBtn" class="ae-btn" style="display:none;background:#1f6feb;">
+              Lưu &amp; Làm bài ngay
+            </button>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="sw-arch-footer">
-    <!-- 1. Banner đồ họa chữ đồng tâm (vẽ 1 lần ra ảnh tĩnh, xoay mượt bằng GPU) -->
+    <!-- 1. Banner đồ họa chữ đồng tâm -->
     <div class="sw-radial-stage" aria-hidden="true">
       <img id="swRadialImg" class="sw-radial-img" alt="" />
       <div class="sw-radial-fade"></div>
@@ -178,7 +201,7 @@
 
         <div class="sw-arch-col">
           <span class="sw-arch-col-label">Hệ thống</span>
-          <a href="./support.html">HỖ TRỢ & HƯỚNG DẪN</a>
+          <a href="./support.html">HỖ TRỢ &amp; HƯỚNG DẪN</a>
           <a href="./account/vault.html">GÓI DUNG LƯỢNG (3GB / 5GB)</a>
           <a href="./account/admin.html" id="footerAdminLink" hidden>QUẢN TRỊ ADMIN</a>
         </div>
@@ -255,7 +278,6 @@
       }
     });
 
-    // Vẽ vòng chữ đồng tâm 1 LẦN DUY NHẤT ra ảnh tĩnh, chỉ xoay khi xuất hiện trong khung nhìn
     const radialImg = document.getElementById("swRadialImg");
     if (radialImg) {
       const size = 720;
