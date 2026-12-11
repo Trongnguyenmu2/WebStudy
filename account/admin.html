@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin Panel - Study Web</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./account.css" />
   <link rel="stylesheet" href="../css/cta-button.css" />
   <style>
@@ -115,9 +118,32 @@
       background: #112D4E;
       color: #ffffff;
     }
+    .role-root {
+      background: #0f172a;
+      color: #fef08a;
+      border: 1px solid #eab308;
+    }
+    .role-pro {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
     .role-member {
       background: #DBE2EF;
       color: #112D4E;
+    }
+    .quick-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .quick-presets button {
+      margin-top: 0;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      text-transform: none;
+      letter-spacing: 0;
     }
     .status-active {
       background: #DCFCE7;
@@ -263,7 +289,8 @@
         <select id="roleFilter" class="filter-select" title="Lọc theo vai trò">
           <option value="ALL">Tất cả vai trò</option>
           <option value="admin">Admin</option>
-          <option value="member">Member</option>
+          <option value="pro">Pro (5GB)</option>
+          <option value="member">Member (3GB)</option>
         </select>
       </div>
 
@@ -289,24 +316,37 @@
     </div>
   </div>
 
-  <!-- Modal chỉnh sửa Trạng thái & Ghi chú -->
+  <!-- Modal chỉnh sửa Vai trò, Trạng thái & Ghi chú -->
   <div class="modal-backdrop" id="editModal" aria-hidden="true">
     <div class="modal-card">
-      <h3>Cập nhật trạng thái &amp; ghi chú</h3>
+      <h3>Quản lý tài khoản</h3>
       <p class="sub" id="modalTargetUser"></p>
       <form id="editStatusForm">
         <input type="hidden" id="modalUserId" />
         <div class="modal-field">
-          <label for="modalStatus">Trạng thái tài khoản</label>
-          <select id="modalStatus">
-            <option value="active">active — Hoạt động bình thường</option>
-            <option value="warning">warning — Cảnh báo vi phạm (vẫn đăng nhập được)</option>
-            <option value="locked">locked — Khóa tài khoản (chặn đăng nhập)</option>
+          <label for="modalRole">Gói / Vai trò</label>
+          <select id="modalRole">
+            <option value="member">member — Thành viên (3 GB)</option>
+            <option value="pro">pro — Gói Pro (5 GB)</option>
+            <option value="admin">admin — Quản trị viên (Không giới hạn)</option>
           </select>
         </div>
         <div class="modal-field">
+          <label for="modalStatus">Trạng thái tài khoản</label>
+          <select id="modalStatus">
+            <option value="active">active — Hoạt động bình thường</option>
+            <option value="warning">warning — Cảnh báo vi phạm / spam</option>
+            <option value="locked">locked — Khóa / Ban tài khoản</option>
+          </select>
+          <div class="quick-presets">
+            <button type="button" class="btn ghost-dark btn-sm" id="presetSpamBtn">⚠ Cảnh báo spam</button>
+            <button type="button" class="btn danger btn-sm" id="presetBanBtn">⛔ Ban vi phạm</button>
+            <button type="button" class="btn ghost-dark btn-sm" id="presetClearBtn">✓ Gỡ phạt</button>
+          </div>
+        </div>
+        <div class="modal-field">
           <label for="modalNote">Ghi chú quản trị (Note)</label>
-          <textarea id="modalNote" rows="3" placeholder="Nhập lý do cảnh báo, khóa hoặc ghi chú nội bộ..."></textarea>
+          <textarea id="modalNote" rows="3" placeholder="Nhập lý do cảnh báo spam, khóa hoặc ghi chú nội bộ..."></textarea>
         </div>
         <div class="modal-actions">
           <button type="button" id="closeModalBtn" class="btn ghost-dark">Hủy</button>
@@ -401,16 +441,23 @@
       tbody.innerHTML = "";
       filtered.forEach((u) => {
         const isSelf = currentAdmin && u.id === currentAdmin.id;
+        const isRoot = Boolean(u.isRootAdmin);
+        const iAmRoot = Boolean(currentAdmin?.isRootAdmin);
         const uRole = u.role || "member";
+        const cannotTouchAdmin = isRoot || (uRole === "admin" && !iAmRoot);
+        const roleClass = isRoot ? "role-root" : (uRole === "admin" ? "role-admin" : (uRole === "pro" ? "role-pro" : "role-member"));
+        const roleLabel = isRoot ? "Admin gốc" : uRole;
+        const storageText = u.storage ? `${u.storage.usedFormatted} / ${u.storage.quotaFormatted}` : "—";
         const tr = document.createElement("tr");
 
         tr.innerHTML = `
           <td>
             <strong>${esc(u.displayName)}</strong>${isSelf ? '<span class="badge-me">Bạn</span>' : ""}
             <div class="file-meta">@${esc(u.username)} • <code>${esc(u.id)}</code></div>
+            <div class="file-meta">Dung lượng: ${esc(storageText)}</div>
           </td>
           <td>
-            <span class="role-badge ${uRole === "admin" ? "role-admin" : "role-member"}">${esc(uRole)}</span>
+            <span class="role-badge ${roleClass}">${esc(roleLabel)}</span>
           </td>
           <td>${renderStatusBadge(u.status)}</td>
           <td class="note-cell">${u.note ? esc(u.note) : '<span style="color:#94a3b8;">—</span>'}</td>
@@ -420,36 +467,35 @@
           </td>
           <td>
             <div class="actions-cell">
-              <button type="button" class="btn ghost-dark btn-sm" data-action="edit">Trạng thái / Ghi chú</button>
-              <button type="button" class="btn ghost-dark btn-sm" data-action="role">${uRole === "admin" ? "Hạ Member" : "Cấp Admin"}</button>
-              <button type="button" class="btn ghost-dark btn-sm" data-action="reset">Đặt lại MK</button>
-              <button type="button" class="btn danger btn-sm" data-action="delete" ${isSelf ? "disabled title='Không thể xóa tài khoản đang đăng nhập'" : ""}>Xóa</button>
+              <button type="button" class="btn ghost-dark btn-sm" data-action="edit" ${(isSelf || cannotTouchAdmin) ? "disabled title='Không thể chỉnh sửa tài khoản này'" : ""}>Quản lý</button>
+              <button type="button" class="btn ghost-dark btn-sm" data-action="pro" ${(isSelf || isRoot || uRole === "admin") ? "disabled" : ""}>${uRole === "pro" ? "Hạ Member" : "Nâng Pro"}</button>
+              <button type="button" class="btn ghost-dark btn-sm" data-action="reset" ${(isRoot && !isSelf) ? "disabled" : ""}>Đặt lại MK</button>
+              <button type="button" class="btn danger btn-sm" data-action="delete" ${(isSelf || cannotTouchAdmin) ? "disabled title='Không thể xóa tài khoản này'" : ""}>Xóa</button>
             </div>
           </td>
         `;
 
-        // 1. Mở modal sửa trạng thái & ghi chú
+        // 1. Mở modal quản lý vai trò, trạng thái (cảnh báo spam / ban) & ghi chú
         tr.querySelector('[data-action="edit"]').onclick = () => {
-          if (isSelf) {
-            alert("Không thể tự khóa hoặc đổi trạng thái chính tài khoản Admin đang đăng nhập.");
-            return;
-          }
+          if (isSelf || cannotTouchAdmin) return;
           $("modalUserId").value = u.id;
           $("modalTargetUser").textContent = `${u.displayName} (@${u.username})`;
+          const roleSelect = $("modalRole");
+          roleSelect.value = uRole;
+          const adminOpt = roleSelect.querySelector('option[value="admin"]');
+          if (adminOpt) adminOpt.disabled = !iAmRoot;
           $("modalStatus").value = u.status || "active";
           $("modalNote").value = u.note || "";
           $("editModal").classList.add("open");
           $("editModal").setAttribute("aria-hidden", "false");
         };
 
-        // 2. Đổi vai trò Admin <-> Member
-        tr.querySelector('[data-action="role"]').onclick = async () => {
-          if (isSelf) {
-            alert("Không thể tự hạ quyền quản trị của chính bạn.");
-            return;
-          }
-          const nextRole = uRole === "admin" ? "member" : "admin";
-          if (!confirm(`Chuyển vai trò của "@${u.username}" thành ${nextRole.toUpperCase()}?`)) return;
+        // 2. Nâng nhanh lên Pro <-> Hạ về Member
+        tr.querySelector('[data-action="pro"]').onclick = async () => {
+          if (isSelf || isRoot || uRole === "admin") return;
+          const nextRole = uRole === "pro" ? "member" : "pro";
+          const label = nextRole === "pro" ? "PRO (5GB)" : "MEMBER (3GB)";
+          if (!confirm(`Chuyển gói của "@${u.username}" sang ${label}?`)) return;
           try {
             await adminUpdateUser(u.id, { role: nextRole });
             await loadUsers();
@@ -460,6 +506,7 @@
 
         // 3. Đặt lại mật khẩu
         tr.querySelector('[data-action="reset"]').onclick = async () => {
+          if (isRoot && !isSelf) return;
           const newPass = prompt(`Nhập mật khẩu mới cho "@${u.username}" (tối thiểu 4 ký tự):`);
           if (newPass === null) return;
           try {
@@ -472,7 +519,7 @@
 
         // 4. Xóa tài khoản
         tr.querySelector('[data-action="delete"]').onclick = async () => {
-          if (isSelf) return;
+          if (isSelf || cannotTouchAdmin) return;
           if (!confirm(`Xóa vĩnh viễn tài khoản "${u.displayName}" (@${u.username}) khỏi cơ sở dữ liệu?`)) return;
           try {
             await adminDeleteUser(u.id);
@@ -506,13 +553,31 @@
       if (e.target === $("editModal")) closeModal();
     };
 
+    $("presetSpamBtn").onclick = () => {
+      $("modalStatus").value = "warning";
+      if (!$("modalNote").value.trim()) {
+        $("modalNote").value = "Cảnh báo spam / gửi yêu cầu bất thường";
+      }
+    };
+    $("presetBanBtn").onclick = () => {
+      $("modalStatus").value = "locked";
+      if (!$("modalNote").value.trim()) {
+        $("modalNote").value = "Khóa tài khoản do vi phạm quy định";
+      }
+    };
+    $("presetClearBtn").onclick = () => {
+      $("modalStatus").value = "active";
+      $("modalNote").value = "";
+    };
+
     $("editStatusForm").onsubmit = async (e) => {
       e.preventDefault();
       const userId = $("modalUserId").value;
+      const role = $("modalRole").value;
       const status = $("modalStatus").value;
       const note = $("modalNote").value.trim();
       try {
-        await adminUpdateUser(userId, { status, note });
+        await adminUpdateUser(userId, { role, status, note });
         closeModal();
         await loadUsers();
       } catch (err) {
@@ -550,7 +615,8 @@
         return;
       }
       currentAdmin = me;
-      $("adminIdentity").textContent = `Đăng nhập với quyền Admin: ${me.displayName} (@${me.username})`;
+      const rootTag = me.isRootAdmin ? "Admin gốc" : "Admin";
+      $("adminIdentity").textContent = `Đăng nhập với quyền ${rootTag}: ${me.displayName} (@${me.username})`;
       await loadUsers();
     })();
   </script>

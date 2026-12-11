@@ -354,8 +354,20 @@ function applySearchAndFilter() {
 
     const directHits = [];
 
+    const ENGLISH_SEARCH_GROUPS = [
+        { id: "en_vocab", label: "Từ vựng mới", icon: "ri-book-open-line" },
+        { id: "en_dictation", label: "Nghe & Chép chính tả", icon: "ri-headphone-line" },
+        { id: "en_speaking", label: "Phát âm (Nói)", icon: "ri-mic-line" },
+        { id: "en_reading", label: "Đọc hiểu (Reading)", icon: "ri-book-read-line" },
+        { id: "en_writing", label: "Luyện viết (Writing)", icon: "ri-quill-pen-line" }
+    ];
+
     bankData.subjects.forEach(sub => {
-        sub.options.forEach(opt => {
+        const searchTargets = sub.id === "english"
+            ? [...sub.options, ...ENGLISH_SEARCH_GROUPS]
+            : sub.options;
+
+        searchTargets.forEach(opt => {
             const optHaystack = normalizeSearch(`${opt.label} ${sub.name}`);
             if (optHaystack.includes(keyword)) {
                 directHits.push({
@@ -372,8 +384,8 @@ function applySearchAndFilter() {
             const exData = bankData.exercises[opt.id];
             if (Array.isArray(exData)) {
                 exData.forEach((ex, idx) => {
-                    const exLabel = ex.title || ex.topic || ex.question || ex.hint || ex.prompt || "";
-                    const exExtra = ex.prompt || ex.text || ex.dna || (ex.reactants ? ex.reactants.join(" + ") : "");
+                    const exLabel = ex.title || ex.topic || ex.word || ex.question || ex.hint || ex.prompt || "";
+                    const exExtra = ex.meaning || ex.prompt || ex.text || ex.passage || ex.dna || (ex.reactants ? ex.reactants.join(" + ") : "");
                     const exHaystack = normalizeSearch(`${exLabel} ${exExtra}`);
 
                     if (exHaystack.includes(keyword)) {
@@ -580,6 +592,8 @@ function openSubjectWorkspace(subject, targetOptionId = null, targetExerciseIdx 
             optionTabs,
             toolContainer,
             controlBar: langControlBar,
+            targetOptionId,
+            targetExerciseIdx,
             callbacks: {
                 escapeHtml,
                 playSample,

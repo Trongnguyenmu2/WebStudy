@@ -1,59 +1,26 @@
 // ============================================================
-// MODULE TIẾNG ANH: TỪ VỰNG (HỌC & ÔN) + 4 KỸ NĂNG (NGHE · NÓI · ĐỌC · VIẾT)
+// VOCAB-TRAINER.JS
+// Không gian học Tiếng Anh 2 cột:
+// - Lần đầu vào: màn hình chọn trình độ (lưu theo tài khoản, chỉnh lại trong Cài đặt)
+// - Cột trái: Học từ mới, Ôn tập, Nghe, Nói, Đọc, Viết, Tải & Phân tích đề
+// - Cột phải (sticky): Tra từ theo ngữ cảnh & Sổ tay từ vựng cá nhân
 // ============================================================
 
-let state = {
-  subject: null,
-  bankData: null,
-  optionTabs: null,
-  toolContainer: null,
-  controlBar: null,
-  callbacks: null,
+import { getCurrentUser } from "../../account/auth.js";
+import { extractDocxText, parseTextToQuestions } from "./parser.js";
+import {
+  createDeck,
+  fetchAccountDecks,
+  saveAccountDeck,
+  deleteAccountDeck,
+  setActiveDeck
+} from "./storage.js";
+import {
+  analyzeEnglishContent,
+  extractDeckQuestionBlocks
+} from "./english-analyzer.js";
 
-  hasStarted: false,
-  showSettingsPanel: false,
-  autoSpeak: false,
-  listeningRate: 1.0, // Chỉ dùng trong các phần có nghe
-
-  activeLevel: "ALL",
-  activeHubId: "en_vocab_hub", // "en_vocab_hub" | "en_skills_hub"
-  subModes: {
-    en_vocab_hub: "learn",      // "learn" | "review"
-    en_skills_hub: "dictation"  // "dictation" | "speaking" | "reading" | "writing"
-  },
-
-  userVocab: [],
-  isAuthenticated: true,
-  isLoadingVocab: false,
-
-  lookupResult: null,
-  lookupLoading: false,
-  lookupError: "",
-  lookupExpanded: false,
-  lookupActivePos: "ALL",
-  showNotebookDrawer: false,
-  notebookFilter: "ALL",
-
-  learnIndex: 0,
-  learnFlipped: false,
-
-  reviewMode: "flashcard", // "flashcard" | "quiz"
-  reviewFilter: "DUE",     // "DUE" | "ALL" | "LEVEL"
-  reviewIndex: 0,
-  reviewFlipped: false,
-
-  dictationIndex: 0,
-  speakingIndex: 0,
-
-  readingIndex: 0,
-  readingAnswers: {},
-  readingSubmitted: false,
-
-  writingIndex: 0,
-  writingDraft: "",
-  writingChecked: false,
-  writingShowSample: false
-};
+const PREFS_KEY_PREFIX = "study_web_en_prefs_";
 
 const LEVEL_LABELS = {
   ALL: "Tất cả trình độ",
@@ -63,9 +30,9 @@ const LEVEL_LABELS = {
 };
 
 const LEVEL_DESCS = {
-  ALL: "Toàn bộ kho từ vựng và bài luyện 4 kỹ năng",
-  "A1-A2": "Từ vựng & mẫu câu giao tiếp nền tảng",
-  "B1-B2": "Từ vựng học thuật, công việc & diễn đạt trung cao",
+  ALL: "Toàn bộ kho từ vựng, 4 kỹ năng và phân tích từ mức trung cấp trở lên",
+  "A1-A2": "Từ vựng & mẫu câu giao tiếp nền tảng — đánh dấu từ B1 trở lên",
+  "B1-B2": "Từ vựng học thuật, công việc — đánh dấu từ nâng cao B2+",
   "B2+": "Tư duy phản biện, học thuật chuyên sâu (B2–C2)"
 };
 
@@ -81,19 +48,14 @@ const POS_VI_LABELS = {
   determiner: "Từ hạn định"
 };
 
-const HUB_LIST = [
-  {
-    id: "en_vocab_hub",
-    label: "Từ vựng (Học & Ôn)",
-    icon: "ri-book-open-line",
-    desc: "Gồm 2 phần: Học từ vựng mới (Flashcard) & Ôn lại từ đã lưu"
-  },
-  {
-    id: "en_skills_hub",
-    label: "4 Kỹ năng (Nghe · Nói · Đọc · Viết)",
-    icon: "ri-apps-2-line",
-    desc: "Gồm 4 phần: Nghe chép chính tả, Phát âm (Micro), Đọc hiểu & Luyện viết"
-  }
+const MODES = [
+  { id: "learn", label: "Học từ mới", icon: "ri-flashlight-line" },
+  { id: "review", label: "Ôn tập", icon: "ri-repeat-line" },
+  { id: "dictation", label: "Nghe", icon: "ri-headphone-line" },
+  { id: "speaking", label: "Nói", icon: "ri-mic-line" },
+  { id: "reading", label: "Đọc", icon: "ri-book-read-line" },
+  { id: "writing", label: "Viết", icon: "ri-quill-pen-line" },
+  { id: "analyzer", label: "Đề & Phân tích", icon: "ri-file-search-line" }
 ];
 
 const SPEED_OPTIONS = [
@@ -108,16 +70,84 @@ const STATUS_META = {
   mastered: { label: "Đã thuộc", color: "#1a7f37", bg: "#f3faf0", border: "#86efac" }
 };
 
+let state = {
+  subject: null,
+  bankData: null,
+  optionTabs: null,
+  toolContainer: null,
+  controlBar: null,
+  callbacks: null,
+
+  userKey: "guest",
+  hasStarted: false,
+  showSettingsPanel: false,
+  autoSpeak: false,
+  listeningRate: 1.0,
+
+  activeLevel: "ALL",
+  activeMode: "learn",
+  sideTab: "lookup", // "lookup" | "notebook"
+
+  userVocab: [],
+  isAuthenticated: true,
+  isLoadingVocab: false,
+
+  // Bộ đề Tiếng Anh của riêng tài khoản đang đăng nhập
+  accountDecks: [],
+  isLoadingDecks: false,
+  selectedDeckId: "",
+  showDeckUploader: false,
+  quickRawText: "",
+  quickDeckTitle: "",
+  analyzerQuickText: "",
+  analyzerSource: "deck", // "deck" | "text"
+  showGrammarHints: true,
+  uploadStatusMsg: "",
+  uploadBusy: false,
+
+  lookupResult: null,
+  lookupLoading: false,
+  lookupError: "",
+  lookupExpanded: false,
+  lookupActivePos: "ALL",
+  notebookFilter: "ALL",
+
+  learnIndex: 0,
+  learnFlipped: false,
+
+  reviewMode: "flashcard",
+  reviewFilter: "DUE",
+  reviewIndex: 0,
+  reviewFlipped: false,
+
+  dictationIndex: 0,
+  dictationDraft: "",
+  dictationReport: null,
+
+  speakingIndex: 0,
+
+  readingIndex: 0,
+  readingAnswers: {},
+  readingSubmitted: false,
+
+  writingIndex: 0,
+  writingDraft: "",
+  writingChecked: false,
+  writingShowSample: false
+};
+
 export function isEnglishOption(optionId) {
   return [
     "en_vocab_hub",
     "en_skills_hub",
+    "en_vocab",
     "en_vocab_learn",
     "en_vocab_review",
     "en_dictation",
     "en_speaking",
     "en_reading",
-    "en_writing"
+    "en_writing",
+    "en_analyzer"
   ].includes(optionId);
 }
 
@@ -129,22 +159,43 @@ export function cleanupEnglishWorkspace() {
   if (state.optionTabs) {
     state.optionTabs.style.display = "";
   }
+  if (state.toolContainer) {
+    state.toolContainer.classList.remove("en-workspace-host");
+  }
   state.hasStarted = false;
   state.showSettingsPanel = false;
-  state.showNotebookDrawer = false;
   state.lookupResult = null;
   state.lookupError = "";
   state.lookupExpanded = false;
 }
 
-function hideEmptySiblingCards() {
-  const workspace = document.getElementById("practiceWorkspaceView");
-  if (!workspace) return;
-  workspace.querySelectorAll(".card").forEach(el => {
-    if (el.id !== "toolContainer" && el.innerHTML.trim() === "") {
-      el.style.display = "none";
-    }
-  });
+function getPrefsStorageKey() {
+  return `${PREFS_KEY_PREFIX}${state.userKey || "guest"}`;
+}
+
+function loadUserPrefs() {
+  try {
+    const raw = localStorage.getItem(getPrefsStorageKey());
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveUserPrefs(extra = {}) {
+  try {
+    const prev = loadUserPrefs() || {};
+    const next = {
+      ...prev,
+      activeLevel: state.activeLevel,
+      activeMode: state.activeMode,
+      autoSpeak: state.autoSpeak,
+      ...extra
+    };
+    localStorage.setItem(getPrefsStorageKey(), JSON.stringify(next));
+  } catch {
+    // Bỏ qua lỗi bộ nhớ trình duyệt
+  }
 }
 
 async function vocabApi(url, options = {}) {
@@ -178,15 +229,35 @@ async function fetchUserVocab() {
   }
 }
 
+async function fetchEnglishDecks() {
+  state.isLoadingDecks = true;
+  try {
+    const res = await fetchAccountDecks({ subjectId: "english" });
+    state.accountDecks = res.decks || [];
+    if (!state.selectedDeckId && state.accountDecks.length > 0) {
+      state.selectedDeckId = state.accountDecks[0].id;
+    } else if (
+      state.selectedDeckId &&
+      !state.accountDecks.some((d) => d.id === state.selectedDeckId)
+    ) {
+      state.selectedDeckId = state.accountDecks[0]?.id || "";
+    }
+  } catch {
+    state.accountDecks = [];
+  } finally {
+    state.isLoadingDecks = false;
+  }
+}
+
 function findUserVocabEntry(word) {
   const norm = String(word || "").trim().toLowerCase();
-  return state.userVocab.find(item => item.word === norm) || null;
+  return state.userVocab.find((item) => item.word === norm) || null;
 }
 
 function filterByActiveLevel(list) {
   if (!Array.isArray(list)) return [];
   if (state.activeLevel === "ALL") return list;
-  return list.filter(item => (item.level || "A1-A2") === state.activeLevel);
+  return list.filter((item) => (item.level || "A1-A2") === state.activeLevel);
 }
 
 function countLevelItems(levelId) {
@@ -197,7 +268,7 @@ function countLevelItems(levelId) {
   const writeList = state.bankData?.exercises?.en_writing || [];
 
   const match = (arr) =>
-    levelId === "ALL" ? arr.length : arr.filter(i => (i.level || "A1-A2") === levelId).length;
+    levelId === "ALL" ? arr.length : arr.filter((i) => (i.level || "A1-A2") === levelId).length;
 
   return {
     vocab: match(vocabList),
@@ -212,12 +283,24 @@ function formatPosLabel(pos) {
   return vi ? `${vi} (${key})` : key;
 }
 
-function renderClickableWords(sentence) {
+function renderClickableWords(sentence, classifyFn = null) {
   const { escapeHtml } = state.callbacks;
   return String(sentence || "")
     .split(/([A-Za-z]+(?:['-][A-Za-z]+)*)/g)
-    .map(part => {
+    .map((part) => {
       if (/^[A-Za-z]+(?:['-][A-Za-z]+)*$/.test(part)) {
+        if (classifyFn) {
+          const info = classifyFn(part);
+          if (info.kind === "hard") {
+            return `<span class="en-word-token is-level-hard" data-lookup-word="${escapeHtml(part)}" title="Từ mức ${escapeHtml(info.level)} — bấm để tra & lưu">${escapeHtml(part)}</span>`;
+          }
+          if (info.kind === "learning") {
+            return `<span class="en-word-token is-level-learning" data-lookup-word="${escapeHtml(part)}" title="Đang có trong Sổ tay (${escapeHtml(info.nb?.meaning || "")})">${escapeHtml(part)}</span>`;
+          }
+          if (info.kind === "mastered") {
+            return `<span class="en-word-token is-level-mastered" data-lookup-word="${escapeHtml(part)}" title="Đã thuộc trong Sổ tay">${escapeHtml(part)}</span>`;
+          }
+        }
         return `<span class="en-word-token" data-lookup-word="${escapeHtml(part)}" title="Bấm để tra từ '${escapeHtml(part)}'">${escapeHtml(part)}</span>`;
       }
       return escapeHtml(part);
@@ -253,27 +336,26 @@ function extractContextSentence(tokenEl) {
 
 function bindClickableWordEvents(container) {
   if (!container) return;
-  container.querySelectorAll("[data-lookup-word]").forEach(el => {
+  container.querySelectorAll("[data-lookup-word]").forEach((el) => {
     el.addEventListener("click", (e) => {
       e.stopPropagation();
       const word = el.dataset.lookupWord;
-      if (word) {
-        const contextSentence = extractContextSentence(el);
-        const input = document.getElementById("enDictSearchInput");
-        if (input) input.value = word;
-        lookupWord(word, { scrollIntoView: true, contextSentence });
-      }
+      if (!word) return;
+      const contextSentence = extractContextSentence(el);
+      state.sideTab = "lookup";
+      lookupWord(word, { contextSentence });
     });
   });
 }
 
-// Bộ chọn tốc độ nhỏ gọn đặt riêng bên trong các phần có nghe
 function renderInlineSpeedControl() {
-  const pills = SPEED_OPTIONS.map(sp => `
+  const pills = SPEED_OPTIONS.map(
+    (sp) => `
     <button type="button" class="en-speed-pill ${state.listeningRate === sp.rate ? "active" : ""}" data-audio-rate="${sp.rate}">
       ${sp.label}
     </button>
-  `).join("");
+  `
+  ).join("");
 
   return `
     <div class="en-inline-speed" title="Chỉnh tốc độ phát âm thanh">
@@ -283,40 +365,40 @@ function renderInlineSpeedControl() {
   `;
 }
 
-function bindInlineSpeedControl() {
-  state.toolContainer.querySelectorAll("[data-audio-rate]").forEach(btn => {
+function bindInlineSpeedControl(scopeEl) {
+  (scopeEl || state.toolContainer).querySelectorAll("[data-audio-rate]").forEach((btn) => {
     btn.onclick = () => {
       state.listeningRate = Number(btn.dataset.audioRate);
-      renderActiveEnglishHub();
+      renderMainPane();
     };
   });
 }
 
 function mapTargetOption(targetOptionId, targetExerciseIdx) {
   if (!targetOptionId) return;
-  if (targetOptionId === "en_vocab_learn" || targetOptionId === "en_vocab" || targetOptionId === "en_vocab_hub") {
-    state.activeHubId = "en_vocab_hub";
-    state.subModes.en_vocab_hub = "learn";
+  if (
+    targetOptionId === "en_vocab_learn" ||
+    targetOptionId === "en_vocab" ||
+    targetOptionId === "en_vocab_hub"
+  ) {
+    state.activeMode = "learn";
     state.learnIndex = targetExerciseIdx;
   } else if (targetOptionId === "en_vocab_review") {
-    state.activeHubId = "en_vocab_hub";
-    state.subModes.en_vocab_hub = "review";
+    state.activeMode = "review";
   } else if (targetOptionId === "en_dictation" || targetOptionId === "en_skills_hub") {
-    state.activeHubId = "en_skills_hub";
-    state.subModes.en_skills_hub = "dictation";
+    state.activeMode = "dictation";
     state.dictationIndex = targetExerciseIdx;
   } else if (targetOptionId === "en_speaking") {
-    state.activeHubId = "en_skills_hub";
-    state.subModes.en_skills_hub = "speaking";
+    state.activeMode = "speaking";
     state.speakingIndex = targetExerciseIdx;
   } else if (targetOptionId === "en_reading") {
-    state.activeHubId = "en_skills_hub";
-    state.subModes.en_skills_hub = "reading";
+    state.activeMode = "reading";
     state.readingIndex = targetExerciseIdx;
   } else if (targetOptionId === "en_writing") {
-    state.activeHubId = "en_skills_hub";
-    state.subModes.en_skills_hub = "writing";
+    state.activeMode = "writing";
     state.writingIndex = targetExerciseIdx;
+  } else if (targetOptionId === "en_analyzer") {
+    state.activeMode = "analyzer";
   }
 }
 
@@ -340,20 +422,28 @@ export async function initEnglishWorkspace({
   state.controlBar = controlBar;
   state.callbacks = callbacks;
 
-  state.activeLevel = "ALL";
-  state.activeHubId = "en_vocab_hub";
-  state.subModes = {
-    en_vocab_hub: "learn",
-    en_skills_hub: "dictation"
-  };
+  const currentUser = getCurrentUser();
+  state.userKey = currentUser?.id || "guest";
 
-  state.hasStarted = Boolean(targetOptionId);
+  const savedPrefs = loadUserPrefs();
+
+  state.activeLevel = savedPrefs?.activeLevel || "ALL";
+  state.activeMode = savedPrefs?.activeMode || "learn";
+  state.autoSpeak = Boolean(savedPrefs?.autoSpeak);
+
+  // Chỉ hiện màn hình thiết lập vào LẦN ĐẦU TIÊN (nếu chưa onboarded),
+  // trừ khi người dùng bấm thẳng từ thanh tìm kiếm.
+  state.hasStarted = Boolean(targetOptionId) || Boolean(savedPrefs?.onboarded);
   state.showSettingsPanel = false;
+  state.sideTab = "lookup";
+
   state.learnIndex = 0;
   state.learnFlipped = false;
   state.reviewIndex = 0;
   state.reviewFlipped = false;
   state.dictationIndex = 0;
+  state.dictationDraft = "";
+  state.dictationReport = null;
   state.speakingIndex = 0;
   state.readingIndex = 0;
   state.readingAnswers = {};
@@ -362,36 +452,38 @@ export async function initEnglishWorkspace({
   state.writingDraft = "";
   state.writingChecked = false;
   state.writingShowSample = false;
+
   state.lookupResult = null;
   state.lookupError = "";
   state.lookupExpanded = false;
   state.lookupActivePos = "ALL";
-  state.showNotebookDrawer = false;
+  state.showDeckUploader = false;
+  state.uploadStatusMsg = "";
 
   if (targetOptionId) {
     mapTargetOption(targetOptionId, targetExerciseIdx);
   }
 
-  hideEmptySiblingCards();
-  await fetchUserVocab();
+  await Promise.all([fetchUserVocab(), fetchEnglishDecks()]);
   renderWorkspaceView();
 }
 
 function renderWorkspaceView() {
-  hideEmptySiblingCards();
   if (!state.hasStarted) {
     renderPreStudySetup();
     return;
   }
 
   if (state.optionTabs) state.optionTabs.style.display = "flex";
+  if (state.toolContainer) state.toolContainer.classList.add("en-workspace-host");
+
   renderCompactControlBar();
-  renderEnglishHubTabs();
-  renderActiveEnglishHub();
+  renderEnglishModeTabs();
+  renderSplitShell();
 }
 
 // ============================================================
-// 1B. MÀN HÌNH CHỌN TRƯỚC KHI VÀO HỌC (GỌN, KHÔNG CÓ THANH TỐC ĐỘ)
+// 1B. MÀN HÌNH CHỜ CHỌN TRÌNH ĐỘ (CHỈ HIỆN LẦN ĐẦU HOẶC MỞ TỪ CÀI ĐẶT)
 // ============================================================
 function renderPreStudySetup() {
   const { escapeHtml } = state.callbacks;
@@ -404,6 +496,9 @@ function renderPreStudySetup() {
     state.optionTabs.style.display = "none";
     state.optionTabs.innerHTML = "";
   }
+  if (state.toolContainer) {
+    state.toolContainer.classList.remove("en-workspace-host");
+  }
 
   const levels = state.subject.levels || [
     { id: "ALL", label: "Tất cả trình độ" },
@@ -412,71 +507,89 @@ function renderPreStudySetup() {
     { id: "B2+", label: "Nâng cao (B2 trở lên)" }
   ];
 
-  const dueCount = state.userVocab.filter(w => w.status !== "mastered").length;
+  const dueCount = state.userVocab.filter((w) => w.status !== "mastered").length;
 
-  const levelCardsHtml = levels.map(lv => {
-    const counts = countLevelItems(lv.id);
-    const active = state.activeLevel === lv.id;
-    return `
+  const levelCardsHtml = levels
+    .map((lv) => {
+      const counts = countLevelItems(lv.id);
+      const active = state.activeLevel === lv.id;
+      return `
       <button type="button" class="en-setup-choice ${active ? "active" : ""}" data-setup-level="${escapeHtml(lv.id)}">
         <div class="en-setup-choice-top">
           <strong>${escapeHtml(lv.label)}</strong>
           <span class="en-setup-check"><i class="${active ? "ri-checkbox-circle-fill" : "ri-checkbox-blank-circle-line"}"></i></span>
         </div>
         <p>${escapeHtml(LEVEL_DESCS[lv.id] || "")}</p>
-        <small>${counts.vocab} từ vựng • ${counts.skills} bài luyện 4 kỹ năng</small>
+        <small>${counts.vocab} từ vựng • ${counts.skills} bài 4 kỹ năng</small>
       </button>
     `;
-  }).join("");
+    })
+    .join("");
 
-  const hubCardsHtml = HUB_LIST.map(hub => {
-    const active = state.activeHubId === hub.id;
-    const extraTag = hub.id === "en_vocab_hub" && dueCount > 0
-      ? `<span class="en-setup-tag">${dueCount} từ cần ôn</span>`
-      : "";
-    return `
-      <button type="button" class="en-setup-choice ${active ? "active" : ""}" data-setup-hub="${escapeHtml(hub.id)}">
+  const startOptions = [
+    {
+      id: "learn",
+      label: "Từ vựng & Ôn tập",
+      icon: "ri-book-open-line",
+      desc: "Học từ mới bằng Flashcard và ôn lại từ đã lưu trong Sổ tay",
+      tag: dueCount > 0 ? `${dueCount} cần ôn` : ""
+    },
+    {
+      id: "reading",
+      label: "Luyện 4 Kỹ năng (Nghe · Nói · Đọc · Viết)",
+      icon: "ri-apps-2-line",
+      desc: "Rèn luyện đọc hiểu, nghe chép chính tả, phát âm & viết đoạn văn",
+      tag: ""
+    },
+    {
+      id: "analyzer",
+      label: "Tải & Phân tích đề theo trình độ",
+      icon: "ri-file-search-line",
+      desc: "Đánh giá độ khó đề tải lên, đánh dấu từ vựng vượt cấp & chú thích ngữ pháp",
+      tag: state.accountDecks.length > 0 ? `${state.accountDecks.length} đề` : ""
+    }
+  ];
+
+  const modeCardsHtml = startOptions
+    .map((opt) => {
+      const active = state.activeMode === opt.id || (opt.id === "reading" && ["dictation", "speaking", "reading", "writing"].includes(state.activeMode));
+      return `
+      <button type="button" class="en-setup-choice ${active ? "active" : ""}" data-setup-mode="${escapeHtml(opt.id)}">
         <div class="en-setup-choice-top">
-          <strong><i class="${hub.icon}"></i> ${escapeHtml(hub.label)}</strong>
-          ${extraTag}
+          <strong><i class="${opt.icon}"></i> ${escapeHtml(opt.label)}</strong>
+          ${opt.tag ? `<span class="en-setup-tag">${escapeHtml(opt.tag)}</span>` : ""}
         </div>
-        <p>${escapeHtml(hub.desc)}</p>
+        <p>${escapeHtml(opt.desc)}</p>
       </button>
     `;
-  }).join("");
+    })
+    .join("");
 
   const authNoticeHtml = !state.isAuthenticated
     ? `<div class="en-auth-banner" style="margin-bottom:14px;">
-         <span><i class="ri-information-line"></i> Chưa đăng nhập — bạn vẫn có thể học thử, đăng nhập để lưu từ vựng vào tài khoản.</span>
+         <span><i class="ri-information-line"></i> Chưa đăng nhập — bạn vẫn có thể học thử, đăng nhập để lưu Sổ tay &amp; đề thi vào tài khoản Drive.</span>
          <a href="./account/login.html?redirect=${encodeURIComponent(window.location.href)}" class="en-mini-link">Đăng nhập →</a>
        </div>`
     : "";
-
-  const selectedHubObj = HUB_LIST.find(h => h.id === state.activeHubId) || HUB_LIST[0];
 
   state.toolContainer.innerHTML = `
     <div class="en-setup-wrap">
       ${authNoticeHtml}
       <div class="en-setup-header">
         <div>
-          <h3 style="margin:0;">Thiết lập buổi học</h3>
-          <p class="en-muted" style="margin:4px 0 0;">Chọn trình độ và nội dung muốn luyện tập trước khi bắt đầu.</p>
+          <h3 style="margin:0;">Thiết lập mục tiêu Tiếng Anh</h3>
+          <p class="en-muted" style="margin:4px 0 0;">Chỉ hỏi lần đầu tiên vào mục Tiếng Anh — bạn luôn có thể đổi lại trong <strong>Cài đặt</strong>.</p>
         </div>
-        <button type="button" id="setupOpenNotebookBtn" class="en-notebook-btn ${state.showNotebookDrawer ? "active" : ""}">
-          <i class="ri-bookmark-3-line"></i> Sổ tay đã lưu (${state.userVocab.length})
-        </button>
       </div>
 
-      <div id="enNotebookDrawer"></div>
-
       <div class="en-setup-section">
-        <div class="en-setup-step-title">1. Chọn trình độ học</div>
+        <div class="en-setup-step-title">1. Chọn trình độ mục tiêu của bạn</div>
         <div class="en-setup-grid">${levelCardsHtml}</div>
       </div>
 
       <div class="en-setup-section">
-        <div class="en-setup-step-title">2. Chọn phần học bắt đầu</div>
-        <div class="en-setup-grid is-two">${hubCardsHtml}</div>
+        <div class="en-setup-step-title">2. Chọn phần muốn bắt đầu</div>
+        <div class="en-setup-grid is-three">${modeCardsHtml}</div>
       </div>
 
       <div class="en-setup-section en-setup-prefs">
@@ -488,27 +601,25 @@ function renderPreStudySetup() {
 
       <div class="en-setup-footer">
         <span class="en-muted">
-          Đã chọn: <strong>${escapeHtml(LEVEL_LABELS[state.activeLevel] || state.activeLevel)}</strong> • <strong>${escapeHtml(selectedHubObj.label)}</strong>
+          Trình độ đã chọn: <strong>${escapeHtml(LEVEL_LABELS[state.activeLevel] || state.activeLevel)}</strong>
         </span>
         <button type="button" id="startEnglishSessionBtn" class="en-start-btn">
-          Bắt đầu học ngay <i class="ri-arrow-right-line"></i>
+          Lưu &amp; Vào không gian học <i class="ri-arrow-right-line"></i>
         </button>
       </div>
     </div>
   `;
 
-  renderNotebookDrawer();
-
-  state.toolContainer.querySelectorAll("[data-setup-level]").forEach(btn => {
+  state.toolContainer.querySelectorAll("[data-setup-level]").forEach((btn) => {
     btn.onclick = () => {
       state.activeLevel = btn.dataset.setupLevel;
       renderPreStudySetup();
     };
   });
 
-  state.toolContainer.querySelectorAll("[data-setup-hub]").forEach(btn => {
+  state.toolContainer.querySelectorAll("[data-setup-mode]").forEach((btn) => {
     btn.onclick = () => {
-      state.activeHubId = btn.dataset.setupHub;
+      state.activeMode = btn.dataset.setupMode;
       renderPreStudySetup();
     };
   });
@@ -517,64 +628,24 @@ function renderPreStudySetup() {
     state.autoSpeak = e.target.checked;
   };
 
-  document.getElementById("setupOpenNotebookBtn").onclick = () => {
-    state.showNotebookDrawer = !state.showNotebookDrawer;
-    renderPreStudySetup();
-  };
-
   document.getElementById("startEnglishSessionBtn").onclick = () => {
+    saveUserPrefs({ onboarded: true });
     state.hasStarted = true;
-    state.showNotebookDrawer = false;
     state.showSettingsPanel = false;
-    state.learnIndex = 0;
-    state.learnFlipped = false;
-    state.dictationIndex = 0;
-    state.speakingIndex = 0;
-    state.readingIndex = 0;
-    state.readingAnswers = {};
-    state.readingSubmitted = false;
-    state.writingIndex = 0;
-    state.writingDraft = "";
-    state.writingChecked = false;
-    state.writingShowSample = false;
     renderWorkspaceView();
   };
 }
 
 // ============================================================
-// 2. THANH 2 NHÓM CHÍNH + THANH CÀI ĐẶT THU GỌN
+// 2. THANH ĐIỀU KHIỂN GỌN & THANH TAB CHẾ ĐỘ
 // ============================================================
-function renderEnglishHubTabs() {
-  const { escapeHtml } = state.callbacks;
-  const dueCount = state.userVocab.filter(w => w.status !== "mastered").length;
-
-  state.optionTabs.innerHTML = "";
-  HUB_LIST.forEach(hub => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "option-btn" + (hub.id === state.activeHubId ? " active" : "");
-    const badge = hub.id === "en_vocab_hub" && dueCount > 0
-      ? ` <span class="en-tab-count">${dueCount} cần ôn</span>`
-      : "";
-    btn.innerHTML = `<i class="${hub.icon}"></i> ${escapeHtml(hub.label)}${badge}`;
-    btn.onclick = () => {
-      state.activeHubId = hub.id;
-      state.learnFlipped = false;
-      state.reviewFlipped = false;
-      renderEnglishHubTabs();
-      renderActiveEnglishHub();
-    };
-    state.optionTabs.appendChild(btn);
-  });
-}
-
 function renderCompactControlBar() {
   if (!state.controlBar) return;
   const { escapeHtml } = state.callbacks;
 
   const authNoticeHtml = !state.isAuthenticated
     ? `<div class="en-auth-banner">
-         <span><i class="ri-information-line"></i> Bạn chưa đăng nhập — hãy đăng nhập để lưu từ vựng và tiến độ ôn tập vào tài khoản.</span>
+         <span><i class="ri-information-line"></i> Bạn đang ở chế độ khách — đăng nhập để đồng bộ Sổ tay từ vựng &amp; Bộ đề riêng lên tài khoản.</span>
          <a href="./account/login.html?redirect=${encodeURIComponent(window.location.href)}" class="en-mini-link">Đăng nhập ngay →</a>
        </div>`
     : "";
@@ -586,81 +657,39 @@ function renderCompactControlBar() {
       <div class="en-control-top">
         <div class="en-level-group">
           <span class="en-active-level-badge">
-            <i class="ri-bar-chart-grouped-line"></i> ${escapeHtml(LEVEL_LABELS[state.activeLevel] || state.activeLevel)}
+            <i class="ri-bar-chart-grouped-line"></i> Trình độ: ${escapeHtml(LEVEL_LABELS[state.activeLevel] || state.activeLevel)}
           </span>
           <button type="button" id="toggleSettingsBtn" class="en-settings-btn ${state.showSettingsPanel ? "active" : ""}">
             <i class="ri-settings-3-line"></i> Cài đặt
           </button>
         </div>
 
-        <div class="en-dict-group">
-          <div class="en-dict-search">
-            <i class="ri-search-2-line"></i>
-            <input type="text" id="enDictSearchInput" placeholder="Tra từ tiếng Anh (VD: play, comprehensive)..." value="${escapeHtml(state.lookupResult?.word || "")}">
-            <button type="button" id="enDictSearchBtn">Tra từ</button>
-          </div>
-          <button type="button" id="toggleNotebookBtn" class="en-notebook-btn ${state.showNotebookDrawer ? "active" : ""}">
-            <i class="ri-bookmark-3-line"></i> Sổ tay (${state.userVocab.length})
+        <div class="en-level-group">
+          <button type="button" id="quickJumpAnalyzerBtn" class="en-settings-btn ${state.activeMode === "analyzer" ? "active" : ""}">
+            <i class="ri-upload-cloud-2-line"></i> Tải &amp; Phân tích đề (${state.accountDecks.length})
           </button>
         </div>
       </div>
 
       <div id="enSettingsDrawer"></div>
-      <div id="enLookupBox"></div>
-      <div id="enNotebookDrawer"></div>
     </div>
   `;
 
   document.getElementById("toggleSettingsBtn").onclick = () => {
     state.showSettingsPanel = !state.showSettingsPanel;
-    if (state.showSettingsPanel) state.showNotebookDrawer = false;
     renderCompactControlBar();
   };
 
-  const searchInput = document.getElementById("enDictSearchInput");
-  const searchBtn = document.getElementById("enDictSearchBtn");
-  const runSearch = () => {
-    const q = searchInput.value.trim();
-    if (q) {
-      lookupWord(q, { scrollIntoView: false, contextSentence: "" });
-    } else {
-      clearLookupState();
-    }
-  };
-
-  searchBtn.onclick = runSearch;
-  searchInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      runSearch();
-    }
-  });
-
-  // Xóa trống từ trong ô tìm kiếm -> tự động ẩn kết quả tra từ
-  searchInput.addEventListener("input", () => {
-    if (searchInput.value.trim() === "") {
-      clearLookupState();
-    }
-  });
-
-  document.getElementById("toggleNotebookBtn").onclick = () => {
-    state.showNotebookDrawer = !state.showNotebookDrawer;
-    if (state.showNotebookDrawer) state.showSettingsPanel = false;
+  document.getElementById("quickJumpAnalyzerBtn").onclick = () => {
+    state.activeMode = "analyzer";
+    state.showDeckUploader = state.accountDecks.length === 0;
+    saveUserPrefs();
     renderCompactControlBar();
+    renderEnglishModeTabs();
+    renderMainPane();
   };
 
   renderSettingsDrawer();
-  renderLookupBox();
-  renderNotebookDrawer();
-}
-
-function clearLookupState() {
-  state.lookupResult = null;
-  state.lookupError = "";
-  state.lookupLoading = false;
-  state.lookupExpanded = false;
-  state.lookupActivePos = "ALL";
-  renderLookupBox();
 }
 
 function renderSettingsDrawer() {
@@ -679,23 +708,27 @@ function renderSettingsDrawer() {
     { id: "B2+", label: "Nâng cao (B2 trở lên)" }
   ];
 
-  const levelPillsHtml = levels.map(lv => `
+  const levelPillsHtml = levels
+    .map(
+      (lv) => `
     <button type="button" class="en-level-btn ${state.activeLevel === lv.id ? "active" : ""}" data-cfg-level="${escapeHtml(lv.id)}">
       ${escapeHtml(lv.label)}
     </button>
-  `).join("");
+  `
+    )
+    .join("");
 
   drawer.innerHTML = `
     <div class="en-settings-panel">
       <div class="en-nb-header" style="margin-bottom:10px;">
-        <strong><i class="ri-settings-3-line"></i> Tùy chỉnh buổi học</strong>
+        <strong><i class="ri-settings-3-line"></i> Cài đặt học Tiếng Anh</strong>
         <button type="button" id="backToSetupBtn" class="en-icon-btn">
-          <i class="ri-arrow-left-up-line"></i> Về màn hình chọn ban đầu
+          <i class="ri-arrow-left-up-line"></i> Mở lại màn hình chọn ban đầu
         </button>
       </div>
 
       <div class="en-settings-row">
-        <span class="en-control-label">Đổi trình độ học:</span>
+        <span class="en-control-label">Trình độ mục tiêu:</span>
         <div class="en-level-pills">${levelPillsHtml}</div>
       </div>
 
@@ -708,7 +741,7 @@ function renderSettingsDrawer() {
     </div>
   `;
 
-  drawer.querySelectorAll("[data-cfg-level]").forEach(btn => {
+  drawer.querySelectorAll("[data-cfg-level]").forEach((btn) => {
     btn.onclick = () => {
       state.activeLevel = btn.dataset.cfgLevel;
       state.learnIndex = 0;
@@ -721,32 +754,191 @@ function renderSettingsDrawer() {
       state.writingIndex = 0;
       state.writingDraft = "";
       state.writingChecked = false;
+      saveUserPrefs();
       renderCompactControlBar();
-      renderActiveEnglishHub();
+      renderMainPane();
     };
   });
 
   document.getElementById("cfgAutoSpeakChk").onchange = (e) => {
     state.autoSpeak = e.target.checked;
+    saveUserPrefs();
   };
 
   document.getElementById("backToSetupBtn").onclick = () => {
     state.hasStarted = false;
     state.showSettingsPanel = false;
-    state.showNotebookDrawer = false;
     renderWorkspaceView();
   };
 }
 
+function renderEnglishModeTabs() {
+  const { escapeHtml } = state.callbacks;
+  const dueCount = state.userVocab.filter((w) => w.status !== "mastered").length;
+
+  state.optionTabs.innerHTML = "";
+  MODES.forEach((m) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "option-btn" + (m.id === state.activeMode ? " active" : "");
+
+    let badge = "";
+    if (m.id === "review" && dueCount > 0) {
+      badge = ` <span class="en-tab-count">${dueCount}</span>`;
+    } else if (m.id === "analyzer" && state.accountDecks.length > 0) {
+      badge = ` <span class="en-tab-count">${state.accountDecks.length}</span>`;
+    }
+
+    btn.innerHTML = `<i class="${m.icon}"></i> ${escapeHtml(m.label)}${badge}`;
+    btn.onclick = () => {
+      state.activeMode = m.id;
+      state.learnFlipped = false;
+      state.reviewFlipped = false;
+      saveUserPrefs();
+      renderCompactControlBar();
+      renderEnglishModeTabs();
+      renderMainPane();
+    };
+    state.optionTabs.appendChild(btn);
+  });
+}
+
 // ============================================================
-// 3. TRA TỪ ĐIỂN (CƠ BẢN + NGỮ CẢNH + MORE ĐẦY ĐỦ) & SỔ TAY
+// 3. KHUNG BỐ CỤC 2 CỘT (TRÁI: HỌC / PHÂN TÍCH | PHẢI: TRA TỪ & SỔ TAY)
 // ============================================================
+function renderSplitShell() {
+  state.toolContainer.innerHTML = `
+    <div class="en-split-layout">
+      <div id="enMainPane" class="en-main-pane card"></div>
+      <aside id="enSidePane" class="en-side-pane card"></aside>
+    </div>
+  `;
+
+  renderMainPane();
+  renderSidePane();
+}
+
+function getMainPane() {
+  return document.getElementById("enMainPane");
+}
+
+function getSidePane() {
+  return document.getElementById("enSidePane");
+}
+
+function renderMainPane() {
+  const pane = getMainPane();
+  if (!pane) return;
+  state.callbacks.stopListening();
+
+  switch (state.activeMode) {
+    case "review":
+      renderVocabReviewTool(pane);
+      break;
+    case "dictation":
+      renderEnglishDictationTool(pane);
+      break;
+    case "speaking":
+      renderEnglishSpeakingTool(pane);
+      break;
+    case "reading":
+      renderEnglishReadingTool(pane);
+      break;
+    case "writing":
+      renderEnglishWritingTool(pane);
+      break;
+    case "analyzer":
+      renderEnglishAnalyzerTool(pane);
+      break;
+    case "learn":
+    default:
+      renderVocabLearnTool(pane);
+      break;
+  }
+}
+
+function renderSidePane() {
+  const side = getSidePane();
+  if (!side) return;
+  const { escapeHtml } = state.callbacks;
+
+  side.innerHTML = `
+    <div class="en-side-tabs">
+      <button type="button" class="en-side-tab ${state.sideTab === "lookup" ? "active" : ""}" data-sidetab="lookup">
+        <i class="ri-search-2-line"></i> Tra từ nhanh
+      </button>
+      <button type="button" class="en-side-tab ${state.sideTab === "notebook" ? "active" : ""}" data-sidetab="notebook">
+        <i class="ri-bookmark-3-line"></i> Sổ tay (${state.userVocab.length})
+      </button>
+    </div>
+
+    <div class="en-dict-search" style="max-width:none;margin-bottom:10px;">
+      <i class="ri-search-2-line"></i>
+      <input type="text" id="enDictSearchInput" placeholder="Gõ hoặc bấm vào từ bất kỳ bên trái..." value="${escapeHtml(state.lookupResult?.word || "")}">
+      <button type="button" id="enDictSearchBtn">Tra</button>
+    </div>
+
+    <div id="enSideBody"></div>
+  `;
+
+  side.querySelectorAll("[data-sidetab]").forEach((btn) => {
+    btn.onclick = () => {
+      state.sideTab = btn.dataset.sidetab;
+      renderSidePane();
+    };
+  });
+
+  const searchInput = document.getElementById("enDictSearchInput");
+  const searchBtn = document.getElementById("enDictSearchBtn");
+
+  const runSearch = () => {
+    const q = searchInput.value.trim();
+    state.sideTab = "lookup";
+    if (q) {
+      lookupWord(q, { contextSentence: "" });
+    } else {
+      clearLookupState();
+    }
+  };
+
+  searchBtn.onclick = runSearch;
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      runSearch();
+    }
+  });
+  searchInput.addEventListener("input", () => {
+    if (searchInput.value.trim() === "" && state.sideTab === "lookup") {
+      clearLookupState();
+    }
+  });
+
+  if (state.sideTab === "notebook") {
+    renderNotebookSideBody();
+  } else {
+    renderLookupSideBody();
+  }
+}
+
+// ============================================================
+// 4. TRA TỪ ĐIỂN THEO NGỮ CẢNH & SỔ TAY CÁ NHÂN (CỘT PHẢI)
+// ============================================================
+function clearLookupState() {
+  state.lookupResult = null;
+  state.lookupError = "";
+  state.lookupLoading = false;
+  state.lookupExpanded = false;
+  state.lookupActivePos = "ALL";
+  renderLookupSideBody();
+}
+
 async function translateEnToVi(text) {
   const clean = String(text || "").trim();
   if (!clean) return "";
   try {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 3800);
+    const timer = setTimeout(() => ctrl.abort(), 3600);
     const res = await fetch(
       `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean.slice(0, 320))}&langpair=en|vi`,
       { signal: ctrl.signal }
@@ -766,7 +958,10 @@ function inferContextualPos(word, contextSentence, availablePosList) {
   if (!contextSentence) return availablePosList[0] || "";
   const lowerSent = contextSentence.toLowerCase();
   const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = new RegExp(`(?:([a-z']+)[\\s,;"'“”(-]+)?\\b${escaped}\\b(?:[\\s,;"'”)-]+([a-z']+))?`, "i").exec(lowerSent);
+  const match = new RegExp(
+    `(?:([a-z']+)[\\s,;"'“”(-]+)?\\b${escaped}\\b(?:[\\s,;"'”)-]+([a-z']+))?`,
+    "i"
+  ).exec(lowerSent);
 
   const prev = match?.[1] || "";
   const next = match?.[2] || "";
@@ -793,8 +988,11 @@ function inferContextualPos(word, contextSentence, availablePosList) {
   } else if (verbTriggers.has(prev) && availablePosList.includes("verb")) {
     guessed = "verb";
   } else if (nounTriggers.has(prev)) {
-    // Nếu ngay sau từ đó là một danh từ thông dụng thì từ đang xét thường là tính từ
-    if (next && !["and", "or", "but", "in", "on", "at", "of", "for", "with", "to", "is", "are", "was", "were", "that", "which"].includes(next) && availablePosList.includes("adjective")) {
+    if (
+      next &&
+      !["and", "or", "but", "in", "on", "at", "of", "for", "with", "to", "is", "are", "was", "were", "that", "which"].includes(next) &&
+      availablePosList.includes("adjective")
+    ) {
       guessed = "adjective";
     } else if (availablePosList.includes("noun")) {
       guessed = "noun";
@@ -809,7 +1007,7 @@ function inferContextualPos(word, contextSentence, availablePosList) {
 
 function selectBestDefinitionForContext(contextSentence, meanings, preferredPos) {
   if (!meanings.length) return null;
-  const targetGroup = meanings.find(m => m.pos === preferredPos) || meanings[0];
+  const targetGroup = meanings.find((m) => m.pos === preferredPos) || meanings[0];
   const defs = targetGroup.definitions || [];
   if (!defs.length) return null;
 
@@ -818,7 +1016,7 @@ function selectBestDefinitionForContext(contextSentence, meanings, preferredPos)
   }
 
   const contextTokens = new Set(
-    contextSentence.toLowerCase().split(/[^a-z]+/).filter(t => t.length > 3)
+    contextSentence.toLowerCase().split(/[^a-z]+/).filter((t) => t.length > 3)
   );
 
   let bestDef = defs[0];
@@ -826,10 +1024,9 @@ function selectBestDefinitionForContext(contextSentence, meanings, preferredPos)
   defs.forEach((d, idx) => {
     const sampleWords = `${d.definition} ${d.example || ""}`.toLowerCase().split(/[^a-z]+/);
     let overlap = 0;
-    sampleWords.forEach(w => {
+    sampleWords.forEach((w) => {
       if (contextTokens.has(w)) overlap += 2;
     });
-    // Ưu tiên nhẹ các nghĩa phổ biến đứng đầu nếu độ trùng từ ngang nhau
     const score = overlap - idx * 0.15;
     if (score > bestScore) {
       bestScore = score;
@@ -854,27 +1051,26 @@ function playDictionaryAudio(audioUrl, word, lang = "en-US", rate = 1.0) {
   playSample(word, lang, rate);
 }
 
-async function lookupWord(rawWord, { scrollIntoView = false, contextSentence = "" } = {}) {
+async function lookupWord(rawWord, { contextSentence = "" } = {}) {
   const cleanWord = String(rawWord || "").trim().toLowerCase().replace(/^[^a-z]+|[^a-z-]+$/gi, "");
   if (!cleanWord) {
     clearLookupState();
     return;
   }
 
-  // Ghi đè từ cũ ngay lập tức (chỉ giữ 1 từ vừa tra)
+  state.sideTab = "lookup";
   state.lookupLoading = true;
   state.lookupError = "";
   state.lookupExpanded = false;
   state.lookupActivePos = "ALL";
-  renderLookupBox();
+  renderSidePane();
 
-  if (scrollIntoView && state.controlBar) {
-    state.controlBar.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }
+  const searchInput = document.getElementById("enDictSearchInput");
+  if (searchInput) searchInput.value = cleanWord;
 
   const savedItem = findUserVocabEntry(cleanWord);
   const bankItem = (state.bankData.exercises.en_vocab || []).find(
-    v => v.word.toLowerCase() === cleanWord
+    (v) => v.word.toLowerCase() === cleanWord
   );
 
   let phonetic = savedItem?.phonetic || bankItem?.phonetic || "";
@@ -888,7 +1084,7 @@ async function lookupWord(rawWord, { scrollIntoView = false, contextSentence = "
       const entries = await dictRes.json();
       for (const entry of entries) {
         if (!phonetic) {
-          phonetic = entry.phonetic || (entry.phonetics || []).find(p => p.text)?.text || "";
+          phonetic = entry.phonetic || (entry.phonetics || []).find((p) => p.text)?.text || "";
         }
         for (const p of entry.phonetics || []) {
           if (!p.audio) continue;
@@ -909,12 +1105,12 @@ async function lookupWord(rawWord, { scrollIntoView = false, contextSentence = "
             });
           }
           const group = meaningsMap.get(posKey);
-          (m.synonyms || []).forEach(s => group.synonyms.add(s));
-          (m.antonyms || []).forEach(a => group.antonyms.add(a));
+          (m.synonyms || []).forEach((s) => group.synonyms.add(s));
+          (m.antonyms || []).forEach((a) => group.antonyms.add(a));
 
           for (const d of m.definitions || []) {
             if (!d.definition) continue;
-            if (!group.definitions.some(existing => existing.definition === d.definition)) {
+            if (!group.definitions.some((existing) => existing.definition === d.definition)) {
               group.definitions.push({
                 definition: d.definition,
                 example: d.example || "",
@@ -922,8 +1118,8 @@ async function lookupWord(rawWord, { scrollIntoView = false, contextSentence = "
                 antonyms: d.antonyms || []
               });
             }
-            (d.synonyms || []).forEach(s => group.synonyms.add(s));
-            (d.antonyms || []).forEach(a => group.antonyms.add(a));
+            (d.synonyms || []).forEach((s) => group.synonyms.add(s));
+            (d.antonyms || []).forEach((a) => group.antonyms.add(a));
           }
         }
       }
@@ -932,17 +1128,15 @@ async function lookupWord(rawWord, { scrollIntoView = false, contextSentence = "
     // Bỏ qua nếu mất kết nối từ điển ngoài
   }
 
-  const meanings = Array.from(meaningsMap.values()).map(g => ({
+  const meanings = Array.from(meaningsMap.values()).map((g) => ({
     pos: g.pos,
     definitions: g.definitions,
     synonyms: Array.from(g.synonyms).slice(0, 10),
     antonyms: Array.from(g.antonyms).slice(0, 8)
   }));
 
-  // Lấy tối đa 3 nét nghĩa tiêu biểu trải đều qua các từ loại cho phần Cơ bản
   const basicHighlights = [];
   if (meanings.length > 0) {
-    // Vòng 1: lấy định nghĩa đầu tiên của mỗi từ loại (tối đa 3 từ loại)
     for (const g of meanings) {
       if (basicHighlights.length >= 3) break;
       if (g.definitions[0]) {
@@ -953,7 +1147,6 @@ async function lookupWord(rawWord, { scrollIntoView = false, contextSentence = "
         });
       }
     }
-    // Vòng 2: nếu từ chỉ có 1 từ loại thì bổ sung thêm nét nghĩa thứ 2, thứ 3
     if (basicHighlights.length < 3 && meanings[0].definitions.length > 1) {
       for (let i = 1; i < meanings[0].definitions.length && basicHighlights.length < 3; i++) {
         basicHighlights.push({
@@ -965,16 +1158,15 @@ async function lookupWord(rawWord, { scrollIntoView = false, contextSentence = "
     }
   }
 
-  const availablePosList = meanings.map(m => m.pos);
+  const availablePosList = meanings.map((m) => m.pos);
   const contextPos = contextSentence
     ? inferContextualPos(cleanWord, contextSentence, availablePosList)
-    : (savedItem?.pos || bankItem?.pos || availablePosList[0] || "");
+    : savedItem?.pos || bankItem?.pos || availablePosList[0] || "";
 
   const contextDefObj = contextSentence
     ? selectBestDefinitionForContext(contextSentence, meanings, contextPos)
     : null;
 
-  // Dịch song song nghĩa chung, nghĩa định nghĩa theo ngữ cảnh và câu ngữ cảnh
   const [generalVi, contextDefVi, contextSentenceVi] = await Promise.all([
     savedItem?.meaning || bankItem?.meaning
       ? Promise.resolve(savedItem?.meaning || bankItem?.meaning)
@@ -987,12 +1179,12 @@ async function lookupWord(rawWord, { scrollIntoView = false, contextSentence = "
     contextSentence ||
     savedItem?.example ||
     bankItem?.example ||
-    basicHighlights.find(h => h.example)?.example ||
+    basicHighlights.find((h) => h.example)?.example ||
     "";
 
   const defaultMeaningInput = contextSentence
-    ? (contextDefVi || generalVi || "")
-    : (generalVi || "");
+    ? contextDefVi || generalVi || ""
+    : generalVi || "";
 
   state.lookupLoading = false;
 
@@ -1009,7 +1201,7 @@ async function lookupWord(rawWord, { scrollIntoView = false, contextSentence = "
       example: "",
       contextInfo: null
     };
-    state.lookupError = "Không tìm thấy từ trên từ điển trực tuyến, bạn có thể tự nhập nghĩa bên dưới để lưu vào sổ tay.";
+    state.lookupError = "Không tìm thấy trên từ điển trực tuyến. Bạn có thể tự nhập nghĩa bên dưới để lưu vào Sổ tay.";
   } else {
     state.lookupResult = {
       word: cleanWord,
@@ -1034,44 +1226,48 @@ async function lookupWord(rawWord, { scrollIntoView = false, contextSentence = "
     };
   }
 
-  renderLookupBox();
+  renderLookupSideBody();
 }
 
-function renderLookupBox() {
-  const box = document.getElementById("enLookupBox");
+function renderLookupSideBody() {
+  const box = document.getElementById("enSideBody");
   if (!box) return;
   const { escapeHtml } = state.callbacks;
 
   if (state.lookupLoading) {
-    box.innerHTML = `<div class="en-lookup-card"><i class="ri-loader-4-line"></i> Đang tra cứu từ vựng...</div>`;
+    box.innerHTML = `<div class="en-side-empty"><i class="ri-loader-4-line"></i> Đang tra cứu từ vựng...</div>`;
     return;
   }
 
   if (!state.lookupResult) {
-    box.innerHTML = "";
+    box.innerHTML = `
+      <div class="en-side-empty">
+        <i class="ri-translate-2" style="font-size:1.6rem;color:#6b7280;display:block;margin-bottom:6px;"></i>
+        <strong>Tra từ tức thì ngay bên cạnh</strong>
+        <p class="en-muted" style="margin:6px 0 0;">Bấm vào bất kỳ từ tiếng Anh nào trong bài đọc, thẻ từ vựng hay đề thi bên trái để xem nghĩa theo ngữ cảnh và lưu vào Sổ tay mà không bị trôi trang.</p>
+      </div>
+    `;
     return;
   }
 
   const item = state.lookupResult;
   const saved = findUserVocabEntry(item.word);
   const statusInfo = saved ? STATUS_META[saved.status] : null;
-  const hasMoreContent =
-    item.meanings.length > 0 || Boolean(item.usAudio || item.ukAudio);
+  const hasMoreContent = item.meanings.length > 0 || Boolean(item.usAudio || item.ukAudio);
 
-  // 1. Khối ngữ cảnh bài đang xem (chỉ hiện khi người dùng bấm từ trong bài học)
   const contextHtml = item.contextInfo
     ? `
       <div class="en-context-box">
         <div class="en-context-badge">
-          <i class="ri-focus-3-line"></i> Trong ngữ cảnh bài đang xem
+          <i class="ri-focus-3-line"></i> Theo ngữ cảnh câu
           ${item.contextInfo.pos ? `<span class="chip">${escapeHtml(formatPosLabel(item.contextInfo.pos))}</span>` : ""}
         </div>
         <p class="en-context-quote">"${escapeHtml(item.contextInfo.sentence)}"</p>
-        ${item.contextInfo.sentenceVi ? `<p class="en-context-trans">↳ Dịch câu: <em>${escapeHtml(item.contextInfo.sentenceVi)}</em></p>` : ""}
+        ${item.contextInfo.sentenceVi ? `<p class="en-context-trans">↳ ${escapeHtml(item.contextInfo.sentenceVi)}</p>` : ""}
         ${
           item.contextInfo.definitionVi || item.contextInfo.definitionEn
             ? `<p class="en-context-meaning">
-                 <strong>Nghĩa theo ngữ cảnh:</strong>
+                 <strong>Nghĩa:</strong>
                  ${item.contextInfo.definitionVi ? `<span>${escapeHtml(item.contextInfo.definitionVi)}</span>` : ""}
                  ${item.contextInfo.definitionEn ? `<small class="en-muted"> — ${escapeHtml(item.contextInfo.definitionEn)}</small>` : ""}
                </p>`
@@ -1081,81 +1277,94 @@ function renderLookupBox() {
     `
     : "";
 
-  // 2. Khối nghĩa cơ bản (2-3 nét nghĩa chính trải đều các từ loại)
-  const basicMeaningsHtml = item.basicHighlights.length > 0
-    ? `
+  const basicMeaningsHtml =
+    item.basicHighlights.length > 0
+      ? `
       <div class="en-basic-meanings">
-        ${item.basicHighlights.map((h, idx) => `
-          <div class="en-meaning-row" data-pick-basic="${idx}" title="Bấm để chọn từ loại và nghĩa này lưu vào sổ tay">
+        ${item.basicHighlights
+          .map(
+            (h, idx) => `
+          <div class="en-meaning-row" data-pick-basic="${idx}" title="Bấm để dùng nghĩa này lưu vào Sổ tay">
             <span class="chip">${escapeHtml(h.pos)}</span>
             <span class="en-meaning-text">${escapeHtml(h.definition)}</span>
           </div>
-        `).join("")}
+        `
+          )
+          .join("")}
       </div>
     `
-    : "";
+      : "";
 
-  // 3. Khối mở rộng khi bấm nút "More"
   let morePanelHtml = "";
   if (state.lookupExpanded && hasMoreContent) {
-    const posTabsHtml = item.meanings.length > 1
-      ? `
-        <div class="en-nb-filters" style="margin-bottom:10px;">
+    const posTabsHtml =
+      item.meanings.length > 1
+        ? `
+        <div class="en-nb-filters" style="margin-bottom:8px;">
           <button type="button" class="en-nb-tab ${state.lookupActivePos === "ALL" ? "active" : ""}" data-lookup-pos="ALL">
-            Tất cả từ loại (${item.meanings.length})
+            Tất cả (${item.meanings.length})
           </button>
-          ${item.meanings.map(m => `
+          ${item.meanings
+            .map(
+              (m) => `
             <button type="button" class="en-nb-tab ${state.lookupActivePos === m.pos ? "active" : ""}" data-lookup-pos="${escapeHtml(m.pos)}">
               ${escapeHtml(formatPosLabel(m.pos))} (${m.definitions.length})
             </button>
-          `).join("")}
+          `
+            )
+            .join("")}
         </div>
       `
-      : "";
+        : "";
 
-    const visibleGroups = state.lookupActivePos === "ALL"
-      ? item.meanings
-      : item.meanings.filter(m => m.pos === state.lookupActivePos);
+    const visibleGroups =
+      state.lookupActivePos === "ALL"
+        ? item.meanings
+        : item.meanings.filter((m) => m.pos === state.lookupActivePos);
 
-    const groupsHtml = visibleGroups.map(g => {
-      const defsHtml = g.definitions.map((d, dIdx) => `
-        <li class="en-full-def-item" data-pick-full-pos="${escapeHtml(g.pos)}" data-pick-full-idx="${dIdx}" title="Bấm để dùng nét nghĩa này lưu vào sổ tay">
+    const groupsHtml = visibleGroups
+      .map((g) => {
+        const defsHtml = g.definitions
+          .map(
+            (d, dIdx) => `
+        <li class="en-full-def-item" data-pick-full-pos="${escapeHtml(g.pos)}" data-pick-full-idx="${dIdx}">
           <div>${escapeHtml(d.definition)}</div>
           ${d.example ? `<small class="en-muted"><em>VD: "${escapeHtml(d.example)}"</em></small>` : ""}
         </li>
-      `).join("");
+      `
+          )
+          .join("");
 
-      const synHtml = g.synonyms.length > 0
-        ? `<div class="en-rel-words">
-             <small class="en-muted">Đồng nghĩa:</small>
-             ${g.synonyms.map(s => `<button type="button" class="en-syn-chip" data-jump-word="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join("")}
-           </div>`
-        : "";
+        const synHtml =
+          g.synonyms.length > 0
+            ? `<div class="en-rel-words"><small class="en-muted">Đồng nghĩa:</small>${g.synonyms
+                .map((s) => `<button type="button" class="en-syn-chip" data-jump-word="${escapeHtml(s)}">${escapeHtml(s)}</button>`)
+                .join("")}</div>`
+            : "";
 
-      const antHtml = g.antonyms.length > 0
-        ? `<div class="en-rel-words">
-             <small class="en-muted">Trái nghĩa:</small>
-             ${g.antonyms.map(a => `<button type="button" class="en-syn-chip is-ant" data-jump-word="${escapeHtml(a)}">${escapeHtml(a)}</button>`).join("")}
-           </div>`
-        : "";
+        const antHtml =
+          g.antonyms.length > 0
+            ? `<div class="en-rel-words"><small class="en-muted">Trái nghĩa:</small>${g.antonyms
+                .map((a) => `<button type="button" class="en-syn-chip is-ant" data-jump-word="${escapeHtml(a)}">${escapeHtml(a)}</button>`)
+                .join("")}</div>`
+            : "";
 
-      return `
+        return `
         <div class="en-full-pos-group">
           <div class="en-full-pos-title"><strong>${escapeHtml(formatPosLabel(g.pos))}</strong></div>
           <ol class="en-full-def-list">${defsHtml}</ol>
-          ${synHtml}
-          ${antHtml}
+          ${synHtml}${antHtml}
         </div>
       `;
-    }).join("");
+      })
+      .join("");
 
     morePanelHtml = `
       <div class="en-more-panel">
         <div class="en-more-audio-row">
-          <span class="en-control-label">Phát âm chi tiết:</span>
-          <button type="button" id="lookupSpeakUsBtn" class="en-icon-btn"><i class="ri-volume-up-line"></i> Giọng US</button>
-          <button type="button" id="lookupSpeakUkBtn" class="en-icon-btn"><i class="ri-volume-up-line"></i> Giọng UK</button>
-          <button type="button" id="lookupSpeakSlowBtn" class="en-icon-btn"><i class="ri-speed-line"></i> Nghe chậm 0.75x</button>
+          <button type="button" id="lookupSpeakUsBtn" class="en-icon-btn"><i class="ri-volume-up-line"></i> US</button>
+          <button type="button" id="lookupSpeakUkBtn" class="en-icon-btn"><i class="ri-volume-up-line"></i> UK</button>
+          <button type="button" id="lookupSpeakSlowBtn" class="en-icon-btn"><i class="ri-speed-line"></i> 0.75x</button>
         </div>
         ${posTabsHtml}
         <div class="en-full-groups-wrap">${groupsHtml}</div>
@@ -1164,29 +1373,25 @@ function renderLookupBox() {
   }
 
   box.innerHTML = `
-    <div class="en-lookup-card">
+    <div class="en-lookup-card" style="margin-top:0;">
       <div class="en-lookup-header">
         <div class="en-lookup-title">
           <strong>${escapeHtml(item.word)}</strong>
           ${item.phonetic ? `<span class="en-phonetic">${escapeHtml(item.phonetic)}</span>` : ""}
           ${item.selectedPos ? `<span class="chip">${escapeHtml(item.selectedPos)}</span>` : ""}
-          <button type="button" id="lookupSpeakBtn" class="en-icon-btn" title="Nghe phát âm">
-            <i class="ri-volume-up-line"></i>
-          </button>
+          <button type="button" id="lookupSpeakBtn" class="en-icon-btn" title="Nghe phát âm"><i class="ri-volume-up-line"></i></button>
           ${statusInfo ? `<span class="en-status-pill" style="color:${statusInfo.color};background:${statusInfo.bg};border-color:${statusInfo.border};">${statusInfo.label}</span>` : ""}
         </div>
 
-        <div style="display:flex;align-items:center;gap:6px;">
+        <div style="display:flex;align-items:center;gap:4px;">
           ${
             hasMoreContent
               ? `<button type="button" id="toggleLookupMoreBtn" class="en-more-toggle-btn ${state.lookupExpanded ? "active" : ""}">
-                   ${state.lookupExpanded ? `Thu gọn <i class="ri-arrow-up-s-line"></i>` : `More <i class="ri-arrow-down-s-line"></i>`}
+                   ${state.lookupExpanded ? `Thu gọn` : `Chi tiết`}
                  </button>`
               : ""
           }
-          <button type="button" id="closeLookupBtn" class="en-icon-btn" title="Đóng khung tra từ">
-            <i class="ri-close-line"></i>
-          </button>
+          <button type="button" id="closeLookupBtn" class="en-icon-btn" title="Đóng"><i class="ri-close-line"></i></button>
         </div>
       </div>
 
@@ -1196,18 +1401,16 @@ function renderLookupBox() {
       ${morePanelHtml}
 
       <div class="en-lookup-edit-row">
-        <label for="lookupMeaningInput"><strong>Nghĩa tiếng Việt / Ghi chú lưu sổ tay:</strong></label>
-        <input type="text" id="lookupMeaningInput" placeholder="Nhập hoặc chỉnh sửa nghĩa tiếng Việt trước khi lưu..." value="${escapeHtml(item.meaning)}">
+        <label for="lookupMeaningInput"><strong>Nghĩa tiếng Việt lưu Sổ tay:</strong></label>
+        <input type="text" id="lookupMeaningInput" placeholder="Nhập hoặc sửa nghĩa tiếng Việt..." value="${escapeHtml(item.meaning)}">
       </div>
-
-      ${item.example ? `<p class="en-example-line"><em>Ví dụ: "${escapeHtml(item.example)}"</em></p>` : ""}
 
       <div class="en-lookup-actions">
-        <button type="button" id="saveLookupWordBtn">
-          <i class="ri-bookmark-add-line"></i> ${saved ? "Cập nhật từ đã lưu" : "Lưu vào sổ tay"}
+        <button type="button" id="saveLookupWordBtn" style="flex:1;">
+          <i class="ri-bookmark-add-line"></i> ${saved ? "Cập nhật Sổ tay" : "Lưu vào Sổ tay"}
         </button>
-        <span id="lookupSaveFeedback" class="en-feedback-msg"></span>
       </div>
+      <div id="lookupSaveFeedback" class="en-feedback-msg" style="margin-top:6px;"></div>
     </div>
   `;
 
@@ -1222,7 +1425,7 @@ function renderLookupBox() {
 
   document.getElementById("toggleLookupMoreBtn")?.addEventListener("click", () => {
     state.lookupExpanded = !state.lookupExpanded;
-    renderLookupBox();
+    renderLookupSideBody();
   });
 
   document.getElementById("lookupSpeakUsBtn")?.addEventListener("click", () =>
@@ -1235,51 +1438,42 @@ function renderLookupBox() {
     playDictionaryAudio("", item.word, "en-US", 0.75)
   );
 
-  // Chuyển tab từ loại trong phần More
-  box.querySelectorAll("[data-lookup-pos]").forEach(btn => {
+  box.querySelectorAll("[data-lookup-pos]").forEach((btn) => {
     btn.onclick = () => {
       state.lookupActivePos = btn.dataset.lookupPos;
-      renderLookupBox();
+      renderLookupSideBody();
     };
   });
 
-  // Bấm vào từ đồng nghĩa / trái nghĩa để tra tiếp từ đó
-  box.querySelectorAll("[data-jump-word]").forEach(btn => {
+  box.querySelectorAll("[data-jump-word]").forEach((btn) => {
     btn.onclick = () => {
-      const nextWord = btn.dataset.jumpWord;
-      const input = document.getElementById("enDictSearchInput");
-      if (input) input.value = nextWord;
-      lookupWord(nextWord, { scrollIntoView: false, contextSentence: "" });
+      lookupWord(btn.dataset.jumpWord, { contextSentence: "" });
     };
   });
 
-  // Bấm vào nét nghĩa cơ bản -> dịch & điền vào ô lưu sổ tay
-  box.querySelectorAll("[data-pick-basic]").forEach(row => {
+  box.querySelectorAll("[data-pick-basic]").forEach((row) => {
     row.onclick = async () => {
-      const idx = Number(row.dataset.pickBasic);
-      const chosen = item.basicHighlights[idx];
+      const chosen = item.basicHighlights[Number(row.dataset.pickBasic)];
       if (!chosen) return;
       item.selectedPos = chosen.pos;
       if (chosen.example) item.example = chosen.example;
       const vi = await translateEnToVi(chosen.definition);
       item.meaning = vi || chosen.definition;
-      renderLookupBox();
+      renderLookupSideBody();
     };
   });
 
-  // Bấm vào nét nghĩa chi tiết trong phần More -> dịch & điền vào ô lưu sổ tay
-  box.querySelectorAll("[data-pick-full-pos]").forEach(li => {
+  box.querySelectorAll("[data-pick-full-pos]").forEach((li) => {
     li.onclick = async () => {
       const posKey = li.dataset.pickFullPos;
       const dIdx = Number(li.dataset.pickFullIdx);
-      const group = item.meanings.find(m => m.pos === posKey);
-      const chosen = group?.definitions?.[dIdx];
+      const chosen = item.meanings.find((m) => m.pos === posKey)?.definitions?.[dIdx];
       if (!chosen) return;
       item.selectedPos = posKey;
       if (chosen.example) item.example = chosen.example;
       const vi = await translateEnToVi(chosen.definition);
       item.meaning = vi || chosen.definition;
-      renderLookupBox();
+      renderLookupSideBody();
     };
   });
 
@@ -1298,10 +1492,12 @@ function renderLookupBox() {
       });
       state.lookupResult.meaning = meaningVal;
       feedback.style.color = "#1a7f37";
-      feedback.textContent = "✓ Đã lưu vào tài khoản!";
-      renderCompactControlBar();
-      renderEnglishHubTabs();
-      if (state.activeHubId === "en_vocab_hub") renderActiveEnglishHub();
+      feedback.textContent = "✓ Đã lưu vào Sổ tay tài khoản!";
+      renderEnglishModeTabs();
+      renderSidePane();
+      if (["learn", "review", "analyzer"].includes(state.activeMode)) {
+        renderMainPane();
+      }
     } catch (err) {
       feedback.style.color = "#c93b2b";
       feedback.textContent = err.status === 401
@@ -1320,180 +1516,95 @@ async function saveVocabToServer(payload) {
   return res.item;
 }
 
-function renderNotebookDrawer() {
-  const drawer = document.getElementById("enNotebookDrawer");
-  if (!drawer) return;
-  if (!state.showNotebookDrawer) {
-    drawer.innerHTML = "";
-    return;
-  }
-
+function renderNotebookSideBody() {
+  const box = document.getElementById("enSideBody");
+  if (!box) return;
   const { escapeHtml, playSample } = state.callbacks;
 
   if (!state.isAuthenticated) {
-    drawer.innerHTML = `
-      <div class="en-notebook-panel">
-        <p style="margin:0;">Bạn cần <a href="./account/login.html?redirect=${encodeURIComponent(window.location.href)}">đăng nhập</a> để xem sổ tay từ vựng cá nhân.</p>
+    box.innerHTML = `
+      <div class="en-side-empty">
+        <p style="margin:0;">Bạn cần <a href="./account/login.html?redirect=${encodeURIComponent(window.location.href)}">đăng nhập</a> để xem Sổ tay từ vựng riêng của tài khoản.</p>
       </div>
     `;
     return;
   }
 
-  const filtered = state.userVocab.filter(item => {
+  const filtered = state.userVocab.filter((item) => {
     if (state.notebookFilter === "ALL") return true;
     return item.status === state.notebookFilter;
   });
 
-  const rowsHtml = filtered.length === 0
-    ? `<p class="en-muted" style="margin:8px 0 0;">Chưa có từ vựng nào trong mục này.</p>`
-    : filtered.map(w => {
-        const st = STATUS_META[w.status] || STATUS_META.saved;
-        return `
+  const rowsHtml =
+    filtered.length === 0
+      ? `<p class="en-muted" style="margin:10px 0 0;">Chưa có từ vựng nào trong mục này.</p>`
+      : filtered
+          .map((w) => {
+            const st = STATUS_META[w.status] || STATUS_META.saved;
+            return `
           <div class="en-nb-item">
-            <div class="en-nb-main">
+            <div class="en-nb-main" style="min-width:0;cursor:pointer;" data-nb-lookup="${escapeHtml(w.word)}">
               <div class="en-nb-top">
                 <strong>${escapeHtml(w.word)}</strong>
                 ${w.phonetic ? `<span class="en-phonetic">${escapeHtml(w.phonetic)}</span>` : ""}
                 <span class="en-status-pill" style="color:${st.color};background:${st.bg};border-color:${st.border};">${st.label}</span>
-                <span class="chip">${escapeHtml(w.level)}</span>
               </div>
               <div class="en-nb-meaning">${escapeHtml(w.meaning || "(Chưa có nghĩa)")}</div>
             </div>
             <div class="en-nb-actions">
-              <button type="button" class="en-icon-btn nb-speak-btn" data-word="${escapeHtml(w.word)}" title="Nghe phát âm">
-                <i class="ri-volume-up-line"></i>
-              </button>
-              <button type="button" class="en-icon-btn danger nb-del-btn" data-id="${escapeHtml(w.id)}" title="Xóa khỏi sổ tay">
-                <i class="ri-delete-bin-line"></i>
-              </button>
+              <button type="button" class="en-icon-btn nb-speak-btn" data-word="${escapeHtml(w.word)}" title="Nghe phát âm"><i class="ri-volume-up-line"></i></button>
+              <button type="button" class="en-icon-btn danger nb-del-btn" data-id="${escapeHtml(w.id)}" title="Xóa"><i class="ri-delete-bin-line"></i></button>
             </div>
           </div>
         `;
-      }).join("");
+          })
+          .join("");
 
-  drawer.innerHTML = `
-    <div class="en-notebook-panel">
-      <div class="en-nb-header">
-        <strong><i class="ri-bookmark-3-line"></i> Sổ tay từ vựng của bạn (${state.userVocab.length} từ)</strong>
-        <div class="en-nb-filters">
-          <button type="button" class="en-nb-tab ${state.notebookFilter === "ALL" ? "active" : ""}" data-filter="ALL">Tất cả (${state.userVocab.length})</button>
-          <button type="button" class="en-nb-tab ${state.notebookFilter === "saved" ? "active" : ""}" data-filter="saved">Mới lưu</button>
-          <button type="button" class="en-nb-tab ${state.notebookFilter === "learned" ? "active" : ""}" data-filter="learned">Đang ôn</button>
-          <button type="button" class="en-nb-tab ${state.notebookFilter === "mastered" ? "active" : ""}" data-filter="mastered">Đã thuộc</button>
-        </div>
-      </div>
-      <div class="en-nb-list">${rowsHtml}</div>
+  box.innerHTML = `
+    <div class="en-nb-filters">
+      <button type="button" class="en-nb-tab ${state.notebookFilter === "ALL" ? "active" : ""}" data-filter="ALL">Tất cả (${state.userVocab.length})</button>
+      <button type="button" class="en-nb-tab ${state.notebookFilter === "saved" ? "active" : ""}" data-filter="saved">Mới lưu</button>
+      <button type="button" class="en-nb-tab ${state.notebookFilter === "learned" ? "active" : ""}" data-filter="learned">Đang ôn</button>
+      <button type="button" class="en-nb-tab ${state.notebookFilter === "mastered" ? "active" : ""}" data-filter="mastered">Đã thuộc</button>
     </div>
+    <div class="en-nb-list is-tall">${rowsHtml}</div>
   `;
 
-  drawer.querySelectorAll(".en-nb-tab").forEach(btn => {
+  box.querySelectorAll(".en-nb-tab").forEach((btn) => {
     btn.onclick = () => {
       state.notebookFilter = btn.dataset.filter;
-      renderNotebookDrawer();
+      renderNotebookSideBody();
     };
   });
 
-  drawer.querySelectorAll(".nb-speak-btn").forEach(btn => {
+  box.querySelectorAll("[data-nb-lookup]").forEach((el) => {
+    el.onclick = () => lookupWord(el.dataset.nbLookup, { contextSentence: "" });
+  });
+
+  box.querySelectorAll(".nb-speak-btn").forEach((btn) => {
     btn.onclick = () => playSample(btn.dataset.word, "en-US", 1.0);
   });
 
-  drawer.querySelectorAll(".nb-del-btn").forEach(btn => {
+  box.querySelectorAll(".nb-del-btn").forEach((btn) => {
     btn.onclick = async () => {
       await vocabApi(`/api/vocab/${encodeURIComponent(btn.dataset.id)}`, { method: "DELETE" });
       await fetchUserVocab();
-      if (!state.hasStarted) {
-        renderPreStudySetup();
-      } else {
-        renderCompactControlBar();
-        renderEnglishHubTabs();
-        if (state.activeHubId === "en_vocab_hub") renderActiveEnglishHub();
-      }
+      renderEnglishModeTabs();
+      renderSidePane();
+      if (["learn", "review", "analyzer"].includes(state.activeMode)) renderMainPane();
     };
   });
 }
 
 // ============================================================
-// 4. ĐIỀU PHỐI 2 NHÓM LỚN & CÁC TAB CON BÊN TRONG
+// 5A. HỌC TỪ VỰNG MỚI
 // ============================================================
-function renderSubModeSwitcher(hubId, tabs) {
-  const { escapeHtml } = state.callbacks;
-  const activeSub = state.subModes[hubId];
-  const buttonsHtml = tabs.map(t => `
-    <button type="button" class="en-submode-btn ${activeSub === t.id ? "active" : ""}" data-submode="${escapeHtml(t.id)}">
-      <i class="${t.icon}"></i> ${escapeHtml(t.label)}
-      ${t.badge ? `<span class="en-submode-badge">${escapeHtml(t.badge)}</span>` : ""}
-    </button>
-  `).join("");
-
-  return `<div class="en-submode-bar">${buttonsHtml}</div>`;
-}
-
-function bindSubModeSwitcher(hubId) {
-  state.toolContainer.querySelectorAll("[data-submode]").forEach(btn => {
-    btn.onclick = () => {
-      state.subModes[hubId] = btn.dataset.submode;
-      state.learnFlipped = false;
-      state.reviewFlipped = false;
-      renderActiveEnglishHub();
-    };
-  });
-}
-
-function renderActiveEnglishHub() {
-  state.callbacks.stopListening();
-
-  // NHÓM 1: TỪ VỰNG (HỌC TỪ MỚI + ÔN TỪ ĐÃ LƯU)
-  if (state.activeHubId === "en_vocab_hub") {
-    const dueCount = state.userVocab.filter(w => w.status !== "mastered").length;
-    const subHeader = renderSubModeSwitcher("en_vocab_hub", [
-      { id: "learn", label: "Học từ vựng mới", icon: "ri-flashlight-line" },
-      { id: "review", label: "Ôn từ đã lưu", icon: "ri-repeat-line", badge: dueCount > 0 ? String(dueCount) : "" }
-    ]);
-
-    if (state.subModes.en_vocab_hub === "review") {
-      renderVocabReviewTool(subHeader);
-    } else {
-      renderVocabLearnTool(subHeader);
-    }
-    bindSubModeSwitcher("en_vocab_hub");
-    return;
-  }
-
-  // NHÓM 2: 4 KỸ NĂNG (NGHE · NÓI · ĐỌC · VIẾT)
-  if (state.activeHubId === "en_skills_hub") {
-    const subHeader = renderSubModeSwitcher("en_skills_hub", [
-      { id: "dictation", label: "Nghe chép chính tả", icon: "ri-headphone-line" },
-      { id: "speaking", label: "Phát âm (Nói)", icon: "ri-mic-line" },
-      { id: "reading", label: "Đọc hiểu (Reading)", icon: "ri-book-read-line" },
-      { id: "writing", label: "Luyện viết (Writing)", icon: "ri-quill-pen-line" }
-    ]);
-
-    const currentSkill = state.subModes.en_skills_hub;
-    if (currentSkill === "speaking") {
-      renderEnglishSpeakingTool(subHeader);
-    } else if (currentSkill === "reading") {
-      renderEnglishReadingTool(subHeader);
-    } else if (currentSkill === "writing") {
-      renderEnglishWritingTool(subHeader);
-    } else {
-      renderEnglishDictationTool(subHeader);
-    }
-    bindSubModeSwitcher("en_skills_hub");
-  }
-}
-
-// ============================================================
-// 5A. TỪ VỰNG -> HỌC TỪ VỰNG MỚI
-// ============================================================
-function renderVocabLearnTool(subHeaderHtml) {
+function renderVocabLearnTool(pane) {
   const { escapeHtml, playSample } = state.callbacks;
   const list = filterByActiveLevel(state.bankData.exercises.en_vocab || []);
 
   if (list.length === 0) {
-    state.toolContainer.innerHTML = `
-      ${subHeaderHtml}
-      <p class="en-muted">Chưa có bộ từ vựng mẫu cho trình độ <strong>${escapeHtml(LEVEL_LABELS[state.activeLevel] || state.activeLevel)}</strong>. Bạn có thể bấm nút <strong>Cài đặt</strong> phía trên để đổi trình độ hoặc dùng ô tra từ để thêm từ mới!</p>
-    `;
+    pane.innerHTML = `<p class="en-muted">Chưa có bộ từ vựng mẫu cho trình độ <strong>${escapeHtml(LEVEL_LABELS[state.activeLevel] || state.activeLevel)}</strong>. Hãy đổi trình độ trong <strong>Cài đặt</strong>.</p>`;
     return;
   }
 
@@ -1502,8 +1613,7 @@ function renderVocabLearnTool(subHeaderHtml) {
   const saved = findUserVocabEntry(item.word);
   const st = saved ? STATUS_META[saved.status] : null;
 
-  state.toolContainer.innerHTML = `
-    ${subHeaderHtml}
+  pane.innerHTML = `
     <div class="en-tool-topbar">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <span class="chip">${escapeHtml(LEVEL_LABELS[item.level] || item.level)}</span>
@@ -1545,7 +1655,7 @@ function renderVocabLearnTool(subHeaderHtml) {
         <i class="ri-refresh-line"></i> ${state.learnFlipped ? "Lật lại mặt trước" : "Xem nghĩa & Ví dụ"}
       </button>
       <button type="button" id="saveCardBtn" class="ghost">
-        <i class="ri-bookmark-line"></i> ${saved ? "Đã lưu trong sổ tay" : "Lưu từ này"}
+        <i class="ri-bookmark-line"></i> ${saved ? "Đã lưu trong Sổ tay" : "Lưu từ này"}
       </button>
       <button type="button" id="markLearnedBtn">
         <i class="ri-check-double-line"></i> ${saved && saved.status !== "saved" ? "Đã đưa vào mục ôn tập" : "Đánh dấu đã học"}
@@ -1554,7 +1664,7 @@ function renderVocabLearnTool(subHeaderHtml) {
     <div id="learnActionMsg" class="en-feedback-msg" style="margin-top:8px;"></div>
   `;
 
-  bindClickableWordEvents(state.toolContainer);
+  bindClickableWordEvents(pane);
 
   document.getElementById("fcSpeakBtn").onclick = (e) => {
     e.stopPropagation();
@@ -1563,7 +1673,7 @@ function renderVocabLearnTool(subHeaderHtml) {
 
   const toggleFlip = () => {
     state.learnFlipped = !state.learnFlipped;
-    renderActiveEnglishHub();
+    renderVocabLearnTool(pane);
   };
 
   document.getElementById("vocabFlashcard").onclick = toggleFlip;
@@ -1572,14 +1682,14 @@ function renderVocabLearnTool(subHeaderHtml) {
   document.getElementById("prevVocabBtn").onclick = () => {
     state.learnIndex = (state.learnIndex - 1 + list.length) % list.length;
     state.learnFlipped = false;
-    renderActiveEnglishHub();
+    renderVocabLearnTool(pane);
     if (state.autoSpeak) playSample(list[state.learnIndex].word, "en-US", 1.0);
   };
 
   document.getElementById("nextVocabBtn").onclick = () => {
     state.learnIndex = (state.learnIndex + 1) % list.length;
     state.learnFlipped = false;
-    renderActiveEnglishHub();
+    renderVocabLearnTool(pane);
     if (state.autoSpeak) playSample(list[state.learnIndex].word, "en-US", 1.0);
   };
 
@@ -1595,9 +1705,9 @@ function renderVocabLearnTool(subHeaderHtml) {
         level: item.level,
         status: targetStatus
       });
-      renderCompactControlBar();
-      renderEnglishHubTabs();
-      renderActiveEnglishHub();
+      renderEnglishModeTabs();
+      renderSidePane();
+      renderVocabLearnTool(pane);
     } catch (err) {
       msgEl.style.color = "#c93b2b";
       msgEl.textContent = err.status === 401
@@ -1611,17 +1721,16 @@ function renderVocabLearnTool(subHeaderHtml) {
 }
 
 // ============================================================
-// 5B. TỪ VỰNG -> ÔN TỪ ĐÃ LƯU
+// 5B. ÔN TẬP TỪ ĐÃ LƯU
 // ============================================================
-function renderVocabReviewTool(subHeaderHtml) {
+function renderVocabReviewTool(pane) {
   const { escapeHtml, playSample } = state.callbacks;
 
   if (!state.isAuthenticated) {
-    state.toolContainer.innerHTML = `
-      ${subHeaderHtml}
+    pane.innerHTML = `
       <div style="text-align:center;padding:28px 12px;">
-        <h3>Đăng nhập để ôn tập kho từ vựng của bạn</h3>
-        <p class="en-muted" style="margin:8px 0 16px;">Mỗi tài khoản có sổ tay từ vựng riêng lưu trên cơ sở dữ liệu.</p>
+        <h3>Đăng nhập để ôn tập Sổ tay cá nhân</h3>
+        <p class="en-muted" style="margin:8px 0 16px;">Mỗi tài khoản có Sổ tay từ vựng riêng lưu trên cơ sở dữ liệu.</p>
         <a href="./account/login.html?redirect=${encodeURIComponent(window.location.href)}" class="btn">Đăng nhập ngay</a>
       </div>
     `;
@@ -1630,21 +1739,21 @@ function renderVocabReviewTool(subHeaderHtml) {
 
   let pool = [...state.userVocab];
   if (state.reviewFilter === "DUE") {
-    pool = pool.filter(w => w.status !== "mastered");
+    pool = pool.filter((w) => w.status !== "mastered");
   } else if (state.reviewFilter === "LEVEL" && state.activeLevel !== "ALL") {
-    pool = pool.filter(w => w.level === state.activeLevel);
+    pool = pool.filter((w) => w.level === state.activeLevel);
   }
 
   const filterBarHtml = `
     <div class="en-tool-topbar">
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button type="button" class="en-nb-tab ${state.reviewFilter === "DUE" ? "active" : ""}" data-rfilter="DUE">Cần ôn (${state.userVocab.filter(w => w.status !== "mastered").length})</button>
-        <button type="button" class="en-nb-tab ${state.reviewFilter === "ALL" ? "active" : ""}" data-rfilter="ALL">Tất cả sổ tay (${state.userVocab.length})</button>
-        <button type="button" class="en-nb-tab ${state.reviewFilter === "LEVEL" ? "active" : ""}" data-rfilter="LEVEL">Theo trình độ đang chọn</button>
+        <button type="button" class="en-nb-tab ${state.reviewFilter === "DUE" ? "active" : ""}" data-rfilter="DUE">Cần ôn (${state.userVocab.filter((w) => w.status !== "mastered").length})</button>
+        <button type="button" class="en-nb-tab ${state.reviewFilter === "ALL" ? "active" : ""}" data-rfilter="ALL">Tất cả (${state.userVocab.length})</button>
+        <button type="button" class="en-nb-tab ${state.reviewFilter === "LEVEL" ? "active" : ""}" data-rfilter="LEVEL">Theo trình độ</button>
       </div>
       <div style="display:flex;gap:6px;">
         <button type="button" class="en-nb-tab ${state.reviewMode === "flashcard" ? "active" : ""}" data-rmode="flashcard">
-          <i class="ri-stack-line"></i> Lật thẻ nhớ
+          <i class="ri-stack-line"></i> Lật thẻ
         </button>
         <button type="button" class="en-nb-tab ${state.reviewMode === "quiz" ? "active" : ""}" data-rmode="quiz">
           <i class="ri-edit-2-line"></i> Gõ lại từ
@@ -1653,15 +1762,32 @@ function renderVocabReviewTool(subHeaderHtml) {
     </div>
   `;
 
+  const bindReviewHeader = () => {
+    pane.querySelectorAll("[data-rfilter]").forEach((btn) => {
+      btn.onclick = () => {
+        state.reviewFilter = btn.dataset.rfilter;
+        state.reviewIndex = 0;
+        state.reviewFlipped = false;
+        renderVocabReviewTool(pane);
+      };
+    });
+    pane.querySelectorAll("[data-rmode]").forEach((btn) => {
+      btn.onclick = () => {
+        state.reviewMode = btn.dataset.rmode;
+        state.reviewFlipped = false;
+        renderVocabReviewTool(pane);
+      };
+    });
+  };
+
   if (pool.length === 0) {
-    state.toolContainer.innerHTML = `
-      ${subHeaderHtml}
+    pane.innerHTML = `
       ${filterBarHtml}
       <div style="text-align:center;padding:28px 12px;">
-        <p class="en-muted">Chưa có từ vựng nào trong nhóm ôn tập này. Hãy chuyển sang tab <strong>Học từ vựng mới</strong> hoặc dùng ô <strong>Tra từ</strong> phía trên để lưu thêm từ mới!</p>
+        <p class="en-muted">Chưa có từ vựng nào trong nhóm ôn tập này. Hãy tra từ ở khung bên phải hoặc học thẻ từ mới để lưu vào Sổ tay!</p>
       </div>
     `;
-    bindReviewHeaderEvents();
+    bindReviewHeader();
     return;
   }
 
@@ -1669,9 +1795,21 @@ function renderVocabReviewTool(subHeaderHtml) {
   const current = pool[state.reviewIndex];
   const st = STATUS_META[current.status] || STATUS_META.saved;
 
+  const submitReviewResult = async (vocabId, remembered) => {
+    await vocabApi(`/api/vocab/${encodeURIComponent(vocabId)}/review`, {
+      method: "PATCH",
+      body: JSON.stringify({ remembered })
+    });
+    await fetchUserVocab();
+    state.reviewFlipped = false;
+    state.reviewIndex = (state.reviewIndex + 1) % Math.max(1, pool.length);
+    renderEnglishModeTabs();
+    renderSidePane();
+    renderVocabReviewTool(pane);
+  };
+
   if (state.reviewMode === "flashcard") {
-    state.toolContainer.innerHTML = `
-      ${subHeaderHtml}
+    pane.innerHTML = `
       ${filterBarHtml}
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <div>
@@ -1690,7 +1828,7 @@ function renderVocabReviewTool(subHeaderHtml) {
                </div>`
             : `<div class="en-fc-back">
                  <div class="en-fc-meaning">${escapeHtml(current.meaning)}</div>
-                 ${current.example ? `<div class="en-fc-example"><p>"${escapeHtml(current.example)}"</p></div>` : ""}
+                 ${current.example ? `<div class="en-fc-example"><p class="en-context-source">"${renderClickableWords(current.example)}"</p></div>` : ""}
                </div>`
         }
       </div>
@@ -1700,7 +1838,7 @@ function renderVocabReviewTool(subHeaderHtml) {
           !state.reviewFlipped
             ? `<button type="button" id="revealReviewBtn"><i class="ri-eye-line"></i> Hiện đáp án để tự chấm</button>`
             : `<button type="button" id="forgotReviewBtn" class="ghost" style="border-color:#c93b2b;color:#c93b2b;">
-                 <i class="ri-close-line"></i> Chưa nhớ (Ôn lại từ đầu)
+                 <i class="ri-close-line"></i> Chưa nhớ (Ôn lại)
                </button>
                <button type="button" id="rememberedReviewBtn">
                  <i class="ri-check-line"></i> Đã nhớ (+1 lần ôn)
@@ -1709,23 +1847,23 @@ function renderVocabReviewTool(subHeaderHtml) {
       </div>
     `;
 
-    bindReviewHeaderEvents();
+    bindReviewHeader();
+    bindClickableWordEvents(pane);
     document.getElementById("revSpeakBtn").onclick = () => playSample(current.word, "en-US", 1.0);
     document.getElementById("reviewCardBox").onclick = () => {
       state.reviewFlipped = !state.reviewFlipped;
-      renderActiveEnglishHub();
+      renderVocabReviewTool(pane);
     };
     document.getElementById("revealReviewBtn")?.addEventListener("click", () => {
       state.reviewFlipped = true;
-      renderActiveEnglishHub();
+      renderVocabReviewTool(pane);
     });
-    document.getElementById("forgotReviewBtn")?.addEventListener("click", () => submitReviewResult(current.id, false, pool.length));
-    document.getElementById("rememberedReviewBtn")?.addEventListener("click", () => submitReviewResult(current.id, true, pool.length));
+    document.getElementById("forgotReviewBtn")?.addEventListener("click", () => submitReviewResult(current.id, false));
+    document.getElementById("rememberedReviewBtn")?.addEventListener("click", () => submitReviewResult(current.id, true));
     return;
   }
 
-  state.toolContainer.innerHTML = `
-    ${subHeaderHtml}
+  pane.innerHTML = `
     ${filterBarHtml}
     <div style="margin-bottom:10px;">
       <span class="en-status-pill" style="color:${st.color};background:${st.bg};border-color:${st.border};">${st.label} (ôn ${current.reviewCount}/3 lần)</span>
@@ -1745,7 +1883,7 @@ function renderVocabReviewTool(subHeaderHtml) {
     <div id="reviewTypeOut" style="margin-top:12px;"></div>
   `;
 
-  bindReviewHeaderEvents();
+  bindReviewHeader();
   document.getElementById("quizHintAudioBtn").onclick = () => playSample(current.word, "en-US", 1.0);
 
   const checkTyped = async () => {
@@ -1765,12 +1903,12 @@ function renderVocabReviewTool(subHeaderHtml) {
       body: JSON.stringify({ remembered: isCorrect })
     });
     await fetchUserVocab();
-    renderCompactControlBar();
-    renderEnglishHubTabs();
+    renderEnglishModeTabs();
+    renderSidePane();
 
     document.getElementById("nextQuizWordBtn").onclick = () => {
       state.reviewIndex = (state.reviewIndex + 1) % Math.max(1, pool.length);
-      renderActiveEnglishHub();
+      renderVocabReviewTool(pane);
     };
   };
 
@@ -1783,55 +1921,35 @@ function renderVocabReviewTool(subHeaderHtml) {
   });
 }
 
-function bindReviewHeaderEvents() {
-  state.toolContainer.querySelectorAll("[data-rfilter]").forEach(btn => {
-    btn.onclick = () => {
-      state.reviewFilter = btn.dataset.rfilter;
-      state.reviewIndex = 0;
-      state.reviewFlipped = false;
-      renderActiveEnglishHub();
-    };
-  });
-
-  state.toolContainer.querySelectorAll("[data-rmode]").forEach(btn => {
-    btn.onclick = () => {
-      state.reviewMode = btn.dataset.rmode;
-      state.reviewFlipped = false;
-      renderActiveEnglishHub();
-    };
-  });
-}
-
-async function submitReviewResult(vocabId, remembered, currentPoolLen) {
-  await vocabApi(`/api/vocab/${encodeURIComponent(vocabId)}/review`, {
-    method: "PATCH",
-    body: JSON.stringify({ remembered })
-  });
-  await fetchUserVocab();
-  state.reviewFlipped = false;
-  state.reviewIndex = (state.reviewIndex + 1) % Math.max(1, currentPoolLen);
-  renderCompactControlBar();
-  renderEnglishHubTabs();
-  renderActiveEnglishHub();
-}
-
 // ============================================================
-// 6A. 4 KỸ NĂNG -> NGHE & CHÉP CHÍNH TẢ (CÓ CHỈNH TỐC ĐỘ NGHE)
+// 6A. NGHE & CHÉP CHÍNH TẢ (GIỮ NHÁP KHI CHUYỂN TAB)
 // ============================================================
-function renderEnglishDictationTool(subHeaderHtml) {
+function renderEnglishDictationTool(pane) {
   const { escapeHtml, playSample, showSpeechNotes, gradeSpeechText, renderDiffHtml } = state.callbacks;
   const list = filterByActiveLevel(state.bankData.exercises.en_dictation || []);
 
   if (list.length === 0) {
-    state.toolContainer.innerHTML = `${subHeaderHtml}<p class="en-muted">Chưa có bài nghe cho trình độ này.</p>`;
+    pane.innerHTML = `<p class="en-muted">Chưa có bài nghe cho trình độ này.</p>`;
     return;
   }
 
   if (state.dictationIndex >= list.length) state.dictationIndex = 0;
   const item = list[state.dictationIndex];
 
-  state.toolContainer.innerHTML = `
-    ${subHeaderHtml}
+  const renderResultHtml = (rep) => {
+    if (!rep) return "";
+    return `
+      <p><strong>Độ chính xác: ${rep.accuracy}%</strong>${rep.isExact ? " 🎉 Chính xác hoàn toàn!" : ""}</p>
+      <p style="margin-top:8px;"><strong>Bài của bạn:</strong></p>
+      ${renderDiffHtml(rep, " ")}
+      <p style="margin-top:8px;">
+        <strong>Đáp án chuẩn</strong> <small class="en-muted">(bấm vào từ để tra &amp; lưu)</small>:
+        <span class="en-context-source" style="display:block;margin-top:4px;font-size:1.02rem;">${renderClickableWords(item.text)}</span>
+      </p>
+    `;
+  };
+
+  pane.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
         <span class="chip">${escapeHtml(LEVEL_LABELS[item.level] || item.level)}</span>
@@ -1846,54 +1964,60 @@ function renderEnglishDictationTool(subHeaderHtml) {
     </div>
 
     <div id="speechNote" style="display:none;margin-bottom:12px;"></div>
-    <input type="text" id="dicInput" placeholder="Gõ lại chính xác câu bạn vừa nghe được...">
+    <input type="text" id="dicInput" placeholder="Gõ lại chính xác câu bạn vừa nghe được (nhấn Enter để chấm)..." value="${escapeHtml(state.dictationDraft)}">
     <button id="checkDicBtn" style="margin-top:10px;"><i class="ri-check-line"></i> Kiểm tra chính tả</button>
-    <div id="dicOut" style="margin-top:12px;"></div>
+    <div id="dicOut" style="margin-top:12px;">${renderResultHtml(state.dictationReport)}</div>
   `;
 
-  bindInlineSpeedControl();
+  bindInlineSpeedControl(pane);
+  bindClickableWordEvents(pane);
   showSpeechNotes(item.lang, false);
+
+  const dicInput = document.getElementById("dicInput");
+  dicInput.addEventListener("input", () => {
+    state.dictationDraft = dicInput.value;
+  });
+
+  const runCheck = () => {
+    const rep = gradeSpeechText(dicInput.value, item.text);
+    state.dictationReport = rep;
+    const out = document.getElementById("dicOut");
+    out.innerHTML = renderResultHtml(rep);
+    bindClickableWordEvents(out);
+  };
+
+  dicInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      runCheck();
+    }
+  });
+  document.getElementById("checkDicBtn").onclick = runCheck;
   document.getElementById("playNormBtn").onclick = () => playSample(item.text, item.lang, state.listeningRate);
   document.getElementById("nextDicBtn").onclick = () => {
     state.dictationIndex = (state.dictationIndex + 1) % list.length;
-    renderActiveEnglishHub();
-  };
-
-  document.getElementById("checkDicBtn").onclick = () => {
-    const userVal = document.getElementById("dicInput").value;
-    const rep = gradeSpeechText(userVal, item.text);
-    const out = document.getElementById("dicOut");
-
-    out.innerHTML = `
-      <p><strong>Độ chính xác: ${rep.accuracy}%</strong>${rep.isExact ? " 🎉 Chính xác hoàn toàn!" : ""}</p>
-      <p style="margin-top:8px;"><strong>Bài của bạn:</strong></p>
-      ${renderDiffHtml(rep, " ")}
-      <p style="margin-top:8px;">
-        <strong>Đáp án chuẩn</strong> <small class="en-muted">(bấm vào từ bất kỳ để tra &amp; lưu)</small>:
-        <span class="en-context-source" style="display:block;margin-top:4px;font-size:1.02rem;">${renderClickableWords(item.text)}</span>
-      </p>
-    `;
-    bindClickableWordEvents(out);
+    state.dictationDraft = "";
+    state.dictationReport = null;
+    renderEnglishDictationTool(pane);
   };
 }
 
 // ============================================================
-// 6B. 4 KỸ NĂNG -> PHÁT ÂM (MICRO)
+// 6B. PHÁT ÂM (MICRO)
 // ============================================================
-function renderEnglishSpeakingTool(subHeaderHtml) {
+function renderEnglishSpeakingTool(pane) {
   const { escapeHtml, playSample, showSpeechNotes, listenSpeech, gradeSpeechText, renderDiffHtml } = state.callbacks;
   const list = filterByActiveLevel(state.bankData.exercises.en_speaking || []);
 
   if (list.length === 0) {
-    state.toolContainer.innerHTML = `${subHeaderHtml}<p class="en-muted">Chưa có bài luyện phát âm cho trình độ này.</p>`;
+    pane.innerHTML = `<p class="en-muted">Chưa có bài luyện phát âm cho trình độ này.</p>`;
     return;
   }
 
   if (state.speakingIndex >= list.length) state.speakingIndex = 0;
   const item = list[state.speakingIndex];
 
-  state.toolContainer.innerHTML = `
-    ${subHeaderHtml}
+  pane.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
         <span class="chip">${escapeHtml(LEVEL_LABELS[item.level] || item.level)}</span>
@@ -1902,7 +2026,7 @@ function renderEnglishSpeakingTool(subHeaderHtml) {
       <button id="nextSpkBtn" class="ghost">Câu tiếp theo →</button>
     </div>
     <div style="font-size:1.12rem;padding:14px;background:#f8f9fc;border-radius:8px;border:1px dashed #aab1c0;">
-      <strong>Đọc câu sau</strong> <small class="en-muted">(bấm vào từ để tra nghĩa)</small>:
+      <strong>Đọc câu sau</strong> <small class="en-muted">(bấm vào từ để tra ở cột phải)</small>:
       <div class="en-context-source" style="margin-top:6px;">${renderClickableWords(item.text)}</div>
     </div>
     <div style="display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;">
@@ -1914,13 +2038,13 @@ function renderEnglishSpeakingTool(subHeaderHtml) {
     <div id="spkOut" style="margin-top:12px;"></div>
   `;
 
-  bindInlineSpeedControl();
-  bindClickableWordEvents(state.toolContainer);
+  bindInlineSpeedControl(pane);
+  bindClickableWordEvents(pane);
   showSpeechNotes(item.lang, true);
   document.getElementById("listenSampleBtn").onclick = () => playSample(item.text, item.lang, state.listeningRate);
   document.getElementById("nextSpkBtn").onclick = () => {
     state.speakingIndex = (state.speakingIndex + 1) % list.length;
-    renderActiveEnglishHub();
+    renderEnglishSpeakingTool(pane);
   };
 
   document.getElementById("startMicBtn").onclick = async () => {
@@ -1946,59 +2070,64 @@ function renderEnglishSpeakingTool(subHeaderHtml) {
 }
 
 // ============================================================
-// 7A. 4 KỸ NĂNG -> ĐỌC HIỂU (READING)
+// 6C. ĐỌC HIỂU (READING)
 // ============================================================
-function renderEnglishReadingTool(subHeaderHtml) {
+function renderEnglishReadingTool(pane) {
   const { escapeHtml, playSample } = state.callbacks;
   const list = filterByActiveLevel(state.bankData.exercises.en_reading || []);
 
   if (list.length === 0) {
-    state.toolContainer.innerHTML = `${subHeaderHtml}<p class="en-muted">Chưa có bài đọc hiểu cho trình độ này.</p>`;
+    pane.innerHTML = `<p class="en-muted">Chưa có bài đọc hiểu cho trình độ này.</p>`;
     return;
   }
 
   if (state.readingIndex >= list.length) state.readingIndex = 0;
   const item = list[state.readingIndex];
 
-  const questionsHtml = (item.questions || []).map((qObj, qIdx) => {
-    const chosen = state.readingAnswers[qIdx];
-    const optsHtml = (qObj.options || []).map(opt => {
-      const isSelected = chosen === opt;
-      let extraClass = "";
-      if (state.readingSubmitted) {
-        if (opt === qObj.answer) extraClass = "is-correct";
-        else if (isSelected && opt !== qObj.answer) extraClass = "is-wrong";
-      } else if (isSelected) {
-        extraClass = "is-selected";
-      }
+  const questionsHtml = (item.questions || [])
+    .map((qObj, qIdx) => {
+      const chosen = state.readingAnswers[qIdx];
+      const optsHtml = (qObj.options || [])
+        .map((opt) => {
+          const isSelected = chosen === opt;
+          let extraClass = "";
+          if (state.readingSubmitted) {
+            if (opt === qObj.answer) extraClass = "is-correct";
+            else if (isSelected && opt !== qObj.answer) extraClass = "is-wrong";
+          } else if (isSelected) {
+            extraClass = "is-selected";
+          }
 
-      return `
+          return `
         <button type="button" class="en-rw-opt ${extraClass}" data-qidx="${qIdx}" data-opt="${escapeHtml(opt)}">
           ${escapeHtml(opt)}
         </button>
       `;
-    }).join("");
+        })
+        .join("");
 
-    const explainHtml = state.readingSubmitted
-      ? `<div class="en-rw-explain">
-           ${chosen === qObj.answer
-             ? `<span style="color:#1a7f37;font-weight:600;">✓ Chính xác!</span>`
-             : `<span style="color:#c93b2b;font-weight:600;">✗ Đáp án đúng: ${escapeHtml(qObj.answer)}.</span>`}
+      const explainHtml = state.readingSubmitted
+        ? `<div class="en-rw-explain">
+           ${
+             chosen === qObj.answer
+               ? `<span style="color:#1a7f37;font-weight:600;">✓ Chính xác!</span>`
+               : `<span style="color:#c93b2b;font-weight:600;">✗ Đáp án đúng: ${escapeHtml(qObj.answer)}.</span>`
+           }
            ${qObj.explain ? ` ${escapeHtml(qObj.explain)}` : ""}
          </div>`
-      : "";
+        : "";
 
-    return `
+      return `
       <div class="en-rw-qbox">
         <p style="margin:0 0 8px;"><strong>Câu ${qIdx + 1}:</strong> ${escapeHtml(qObj.q)}</p>
         <div class="en-rw-opts">${optsHtml}</div>
         ${explainHtml}
       </div>
     `;
-  }).join("");
+    })
+    .join("");
 
-  state.toolContainer.innerHTML = `
-    ${subHeaderHtml}
+  pane.innerHTML = `
     <div class="en-tool-topbar">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <span class="chip">${escapeHtml(LEVEL_LABELS[item.level] || item.level)}</span>
@@ -2006,17 +2135,17 @@ function renderEnglishReadingTool(subHeaderHtml) {
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <button type="button" id="readAloudBtn" class="ghost">
-          <i class="ri-volume-up-line"></i> Nghe đọc bài (${state.listeningRate}x)
+          <i class="ri-volume-up-line"></i> Nghe đọc (${state.listeningRate}x)
         </button>
         ${renderInlineSpeedControl()}
-        <button type="button" id="nextReadingBtn" class="ghost">Bài tiếp theo →</button>
+        <button type="button" id="nextReadingBtn" class="ghost">Bài tiếp →</button>
       </div>
     </div>
 
     <div class="en-reading-passage">
       <h4 style="margin:0 0 8px;">${escapeHtml(item.title)}</h4>
       <p class="en-reading-text en-context-source">${renderClickableWords(item.passage)}</p>
-      <small class="en-muted"><i class="ri-cursor-line"></i> Mẹo: Bấm vào bất kỳ từ tiếng Anh nào trong bài để xem nghĩa theo đúng ngữ cảnh và lưu vào sổ tay.</small>
+      <small class="en-muted"><i class="ri-cursor-line"></i> Mẹo: Bấm vào từ bất kỳ trong đoạn văn để tra nghĩa theo ngữ cảnh ở cột bên phải.</small>
       ${
         state.readingSubmitted && item.passageVi
           ? `<div class="en-reading-trans"><strong>Dịch nghĩa tham khảo:</strong> ${escapeHtml(item.passageVi)}</div>`
@@ -2032,48 +2161,46 @@ function renderEnglishReadingTool(subHeaderHtml) {
     </div>
   `;
 
-  bindInlineSpeedControl();
-  bindClickableWordEvents(state.toolContainer);
+  bindInlineSpeedControl(pane);
+  bindClickableWordEvents(pane);
 
   document.getElementById("readAloudBtn").onclick = () => playSample(item.passage, "en-US", state.listeningRate);
-
   document.getElementById("nextReadingBtn").onclick = () => {
     state.readingIndex = (state.readingIndex + 1) % list.length;
     state.readingAnswers = {};
     state.readingSubmitted = false;
-    renderActiveEnglishHub();
+    renderEnglishReadingTool(pane);
   };
 
-  state.toolContainer.querySelectorAll(".en-rw-opt").forEach(btn => {
+  pane.querySelectorAll(".en-rw-opt").forEach((btn) => {
     btn.onclick = () => {
       if (state.readingSubmitted) return;
-      const qIdx = Number(btn.dataset.qidx);
-      state.readingAnswers[qIdx] = btn.dataset.opt;
-      renderActiveEnglishHub();
+      state.readingAnswers[Number(btn.dataset.qidx)] = btn.dataset.opt;
+      renderEnglishReadingTool(pane);
     };
   });
 
   document.getElementById("submitReadingBtn").onclick = () => {
     state.readingSubmitted = true;
-    renderActiveEnglishHub();
+    renderEnglishReadingTool(pane);
   };
 
   document.getElementById("retryReadingBtn")?.addEventListener("click", () => {
     state.readingAnswers = {};
     state.readingSubmitted = false;
-    renderActiveEnglishHub();
+    renderEnglishReadingTool(pane);
   });
 }
 
 // ============================================================
-// 7B. 4 KỸ NĂNG -> LUYỆN VIẾT (WRITING)
+// 6D. LUYỆN VIẾT (WRITING)
 // ============================================================
-function renderEnglishWritingTool(subHeaderHtml) {
+function renderEnglishWritingTool(pane) {
   const { escapeHtml, playSample } = state.callbacks;
   const list = filterByActiveLevel(state.bankData.exercises.en_writing || []);
 
   if (list.length === 0) {
-    state.toolContainer.innerHTML = `${subHeaderHtml}<p class="en-muted">Chưa có đề luyện viết cho trình độ này.</p>`;
+    pane.innerHTML = `<p class="en-muted">Chưa có đề luyện viết cho trình độ này.</p>`;
     return;
   }
 
@@ -2084,24 +2211,26 @@ function renderEnglishWritingTool(subHeaderHtml) {
   const wordCount = words.length;
   const lowerDraft = state.writingDraft.toLowerCase();
 
-  const keywordChipsHtml = (item.suggestedWords || []).map(kw => {
-    const used = new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(lowerDraft);
-    return `
+  const keywordChipsHtml = (item.suggestedWords || [])
+    .map((kw) => {
+      const used = new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(lowerDraft);
+      return `
       <span class="en-kw-chip ${used ? "used" : ""}" data-lookup-word="${escapeHtml(kw)}" title="Bấm để tra từ '${escapeHtml(kw)}'">
         ${used ? "✓ " : ""}${escapeHtml(kw)}
       </span>
     `;
-  }).join("");
+    })
+    .join("");
 
   let feedbackHtml = "";
   if (state.writingChecked) {
-    const usedCount = (item.suggestedWords || []).filter(kw =>
+    const usedCount = (item.suggestedWords || []).filter((kw) =>
       new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(lowerDraft)
     ).length;
     const minOk = wordCount >= (item.minWords || 20);
     feedbackHtml = `
       <div class="en-lookup-card" style="margin-top:12px;">
-        <p style="margin:0 0 6px;">
+        <p style="margin:0;">
           <strong>Đánh giá nhanh:</strong>
           <span style="color:${minOk ? "#1a7f37" : "#9a6700"};">
             ${wordCount}/${item.minWords || 20} từ ${minOk ? "(Đạt độ dài tối thiểu)" : "(Nên viết thêm cho đủ ý)"}
@@ -2130,8 +2259,7 @@ function renderEnglishWritingTool(subHeaderHtml) {
     `
     : "";
 
-  state.toolContainer.innerHTML = `
-    ${subHeaderHtml}
+  pane.innerHTML = `
     <div class="en-tool-topbar">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <span class="chip">${escapeHtml(LEVEL_LABELS[item.level] || item.level)}</span>
@@ -2167,17 +2295,15 @@ function renderEnglishWritingTool(subHeaderHtml) {
     ${sampleHtml}
   `;
 
-  bindInlineSpeedControl();
-  bindClickableWordEvents(state.toolContainer);
+  bindInlineSpeedControl(pane);
+  bindClickableWordEvents(pane);
 
   const area = document.getElementById("writingArea");
   area.addEventListener("input", () => {
     state.writingDraft = area.value;
     const cnt = state.writingDraft.trim().split(/\s+/).filter(Boolean).length;
     const counterEl = document.getElementById("writingWordCounter");
-    if (counterEl) {
-      counterEl.textContent = `Số từ: ${cnt} / tối thiểu ${item.minWords || 20} từ`;
-    }
+    if (counterEl) counterEl.textContent = `Số từ: ${cnt} / tối thiểu ${item.minWords || 20} từ`;
   });
 
   document.getElementById("nextWritingBtn").onclick = () => {
@@ -2185,20 +2311,425 @@ function renderEnglishWritingTool(subHeaderHtml) {
     state.writingDraft = "";
     state.writingChecked = false;
     state.writingShowSample = false;
-    renderActiveEnglishHub();
+    renderEnglishWritingTool(pane);
   };
 
   document.getElementById("checkWritingBtn").onclick = () => {
     state.writingChecked = true;
-    renderActiveEnglishHub();
+    renderEnglishWritingTool(pane);
   };
 
   document.getElementById("toggleSampleWritingBtn").onclick = () => {
     state.writingShowSample = !state.writingShowSample;
-    renderActiveEnglishHub();
+    renderEnglishWritingTool(pane);
   };
 
   document.getElementById("writingSampleSpeakBtn")?.addEventListener("click", () => {
     playSample(item.sampleAnswer, "en-US", state.listeningRate);
+  });
+}
+
+// ============================================================
+// 7. TẢI ĐỀ TIẾNG ANH & PHÂN TÍCH THEO TRÌNH ĐỘ ĐÃ CHỌN
+// ============================================================
+async function saveEnglishQuickDeck({ title, rawText, useAi }) {
+  state.uploadBusy = true;
+  state.uploadStatusMsg = useAi ? "AI đang nhận diện câu hỏi..." : "Đang tách đề cục bộ...";
+  renderMainPane();
+
+  try {
+    let questions = [];
+    let resolvedTitle = title.trim();
+
+    if (useAi) {
+      const res = await fetch("/api/ai/recognize-questions", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rawText })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Lỗi AI (${res.status})`);
+      if (!resolvedTitle && data.suggestedTitle) resolvedTitle = data.suggestedTitle;
+
+      const tplRes = await fetch("./data/form.json");
+      const tplJson = await tplRes.json();
+      const templates = tplJson.templates || [];
+      const { buildQuestionFromRecognized } = await import("./recognized-builder.js");
+      questions = (data.questions || []).map((item, i) =>
+        buildQuestionFromRecognized(item, templates, i + 1)
+      );
+    } else {
+      const tplRes = await fetch("./data/form.json");
+      const tplJson = await tplRes.json();
+      questions = parseTextToQuestions(rawText, tplJson.templates || []);
+
+      // Nếu không khớp regex trắc nghiệm chuẩn, lưu thành 1 khối đọc/tự luận để vẫn phân tích được
+      if (questions.length === 0) {
+        const paragraphs = rawText
+          .split(/\n\s*\n/)
+          .map((p) => p.trim())
+          .filter(Boolean);
+        questions = paragraphs.map((p, idx) => ({
+          id: idx + 1,
+          type: "short_answer",
+          render: {},
+          prompt: p,
+          options: [],
+          answer: "",
+          explanation: ""
+        }));
+      }
+    }
+
+    if (questions.length === 0) {
+      throw new Error("Không trích xuất được câu hỏi hoặc đoạn văn nào từ nội dung trên.");
+    }
+
+    const deck = createDeck(
+      resolvedTitle || "Đề Tiếng Anh mới",
+      "Tiếng Anh",
+      questions,
+      "english"
+    );
+
+    const saved = await saveAccountDeck(deck);
+    await fetchEnglishDecks();
+    state.selectedDeckId = (saved.deck || deck).id;
+    state.analyzerSource = "deck";
+    state.showDeckUploader = false;
+    state.quickRawText = "";
+    state.quickDeckTitle = "";
+    state.uploadStatusMsg = saved.authenticated
+      ? "✓ Đã lưu bộ đề Tiếng Anh riêng vào tài khoản của bạn!"
+      : "✓ Đã lưu tạm bộ đề (đăng nhập để đồng bộ lên tài khoản & Drive).";
+  } catch (err) {
+    state.uploadStatusMsg = "Lỗi: " + err.message;
+  } finally {
+    state.uploadBusy = false;
+    renderCompactControlBar();
+    renderEnglishModeTabs();
+    renderMainPane();
+  }
+}
+
+function renderEnglishAnalyzerTool(pane) {
+  const { escapeHtml } = state.callbacks;
+
+  const selectedDeck =
+    state.accountDecks.find((d) => d.id === state.selectedDeckId) ||
+    state.accountDecks[0] ||
+    null;
+
+  const deckOptionsHtml =
+    state.accountDecks.length > 0
+      ? state.accountDecks
+          .map(
+            (d) =>
+              `<option value="${escapeHtml(d.id)}" ${selectedDeck && d.id === selectedDeck.id ? "selected" : ""}>${escapeHtml(d.title)} (${(d.questions || []).length} câu)</option>`
+          )
+          .join("")
+      : `<option value="">Chưa có bộ đề Tiếng Anh nào trong tài khoản</option>`;
+
+  const uploaderHtml = state.showDeckUploader
+    ? `
+      <div class="en-uploader-box">
+        <div class="en-nb-header" style="margin-bottom:8px;">
+          <strong><i class="ri-upload-2-line"></i> Tải đề Tiếng Anh vào thư viện riêng của tài khoản</strong>
+          <button type="button" id="closeQuickUploadBtn" class="en-icon-btn"><i class="ri-close-line"></i></button>
+        </div>
+        <p class="en-muted" style="margin:0 0 8px;">Đề tải lên tại đây được gắn môn <strong>Tiếng Anh</strong> và đồng bộ chung với mục Thư viện đề của riêng bạn.</p>
+        <input type="file" id="enQuickFileInput" accept=".txt,.docx,.md" style="margin-bottom:8px;">
+        <input type="text" id="enQuickDeckTitle" placeholder="Tên bộ đề (VD: Đọc hiểu IELTS Test 1)..." value="${escapeHtml(state.quickDeckTitle)}" style="margin-bottom:8px;">
+        <textarea id="enQuickRawInput" rows="5" placeholder="Dán đề trắc nghiệm hoặc đoạn văn Tiếng Anh tại đây...">${escapeHtml(state.quickRawText)}</textarea>
+        <div class="en-fc-actions" style="margin-top:8px;">
+          <button type="button" id="enQuickSaveFastBtn" ${state.uploadBusy ? "disabled" : ""}>
+            <i class="ri-save-line"></i> Lưu nhanh &amp; Phân tích
+          </button>
+          <button type="button" id="enQuickSaveAiBtn" class="ghost" ${state.uploadBusy ? "disabled" : ""}>
+            <i class="ri-sparkling-2-line"></i> Nhận diện bằng AI rồi lưu
+          </button>
+        </div>
+        ${state.uploadStatusMsg ? `<p class="en-feedback-msg" style="margin-top:8px;">${escapeHtml(state.uploadStatusMsg)}</p>` : ""}
+      </div>
+    `
+    : "";
+
+  let blocks = [];
+  if (state.analyzerSource === "text") {
+    blocks = state.analyzerQuickText
+      .split(/\n\s*\n/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .map((p, i) => ({
+        index: i + 1,
+        type: "passage",
+        prompt: p,
+        options: [],
+        answer: "",
+        explanation: "",
+        combinedText: p
+      }));
+  } else if (selectedDeck) {
+    blocks = extractDeckQuestionBlocks(selectedDeck);
+  }
+
+  let analysisHtml = "";
+  if (state.analyzerSource === "text" && blocks.length === 0) {
+    analysisHtml = `<p class="en-muted">Dán đoạn văn hoặc vài câu đề Tiếng Anh ở ô trên rồi bấm <strong>Phân tích ngay</strong>.</p>`;
+  } else if (state.analyzerSource === "deck" && !selectedDeck) {
+    analysisHtml = `
+      <div class="en-side-empty" style="margin-top:12px;">
+        <strong>Chưa có bộ đề Tiếng Anh nào trong tài khoản của bạn</strong>
+        <p class="en-muted" style="margin:6px 0 12px;">Bấm <strong>+ Tải đề Tiếng Anh lên</strong> ở trên (hoặc thêm ở trang chủ và phân loại môn Tiếng Anh) để bắt đầu phân tích.</p>
+        <button type="button" id="openUploaderEmptyBtn"><i class="ri-upload-cloud-2-line"></i> Tải đề lên ngay</button>
+      </div>
+    `;
+  } else {
+    const report = analyzeEnglishContent({
+      blocks,
+      targetLevel: state.activeLevel,
+      bankVocab: state.bankData?.exercises?.en_vocab || [],
+      userVocab: state.userVocab
+    });
+
+    const toneClass = `is-${report.stats.fitTone}`;
+    const chalHtml =
+      report.challengingWords.length > 0
+        ? report.challengingWords
+            .map(
+              (w) => `
+          <button type="button" class="en-an-word-chip" data-an-word="${escapeHtml(w.word)}" data-an-ctx="${escapeHtml(w.context)}" title="Bấm để tra & lưu từ '${escapeHtml(w.word)}'">
+            <strong>${escapeHtml(w.word)}</strong>
+            <span>${escapeHtml(w.level)}</span>
+          </button>
+        `
+            )
+            .join("")
+        : `<span class="en-muted">Không phát hiện từ vựng nào vượt mức ${escapeHtml(LEVEL_LABELS[state.activeLevel] || state.activeLevel)}.</span>`;
+
+    const blocksHtml = report.annotatedBlocks
+      .map((blk) => {
+        const optsHtml =
+          blk.options.length > 0
+            ? `<ul class="en-an-opts">${blk.options
+                .map((o, oIdx) => {
+                  const letter = String.fromCharCode(65 + oIdx);
+                  return `<li class="en-context-source"><strong>${letter}.</strong> ${renderClickableWords(o, report.classifyToken)}</li>`;
+                })
+                .join("")}</ul>`
+            : "";
+
+        const grammarHtml =
+          state.showGrammarHints && blk.grammarNotes.length > 0
+            ? `<div class="en-grammar-notes">
+                 ${blk.grammarNotes
+                   .map(
+                     (g) => `<span class="en-grammar-pill" title="${escapeHtml(g.hint)}"><i class="ri-sparkling-line"></i> ${escapeHtml(g.label)}: ${escapeHtml(g.hint)}</span>`
+                   )
+                   .join("")}
+               </div>`
+            : "";
+
+        return `
+          <div class="en-an-block">
+            <div class="en-an-block-head">
+              <span class="chip">Mục ${blk.index}</span>
+              ${blk.answer ? `<span class="en-muted">Đáp án: <strong>${escapeHtml(blk.answer)}</strong></span>` : ""}
+            </div>
+            <p class="en-an-prompt en-context-source">${renderClickableWords(blk.prompt, report.classifyToken)}</p>
+            ${optsHtml}
+            ${grammarHtml}
+          </div>
+        `;
+      })
+      .join("");
+
+    analysisHtml = `
+      <div class="en-an-summary ${toneClass}">
+        <div class="en-an-summary-top">
+          <div>
+            <span class="en-an-fit-badge">${escapeHtml(report.stats.fitLabel)}</span>
+            <p style="margin:6px 0 0;font-size:.9rem;">${escapeHtml(report.stats.fitDesc)}</p>
+          </div>
+          ${
+            selectedDeck && state.analyzerSource === "deck"
+              ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">
+                   <button type="button" id="studyAnalyzedDeckBtn"><i class="ri-play-circle-line"></i> Làm bài thi</button>
+                   <button type="button" id="deleteAnalyzedDeckBtn" class="en-icon-btn danger" title="Xóa bộ đề này"><i class="ri-delete-bin-line"></i></button>
+                 </div>`
+              : ""
+          }
+        </div>
+
+        <div class="en-an-metrics">
+          <div><strong>${report.stats.blockCount}</strong><span>Câu / Đoạn</span></div>
+          <div><strong>${report.stats.uniqueContentWords}</strong><span>Từ nội dung</span></div>
+          <div><strong>${report.stats.levelCounts["A1-A2"]}</strong><span>Cơ bản (A1–A2)</span></div>
+          <div><strong>${report.stats.levelCounts["B1-B2"]}</strong><span>Trung cấp (B1–B2)</span></div>
+          <div><strong>${report.stats.levelCounts["B2+"]}</strong><span>Nâng cao (B2+)</span></div>
+        </div>
+      </div>
+
+      <div class="en-an-section">
+        <div class="en-nb-header" style="margin-bottom:8px;">
+          <strong><i class="ri-focus-2-line"></i> Từ vựng đáng chú ý theo trình độ ${escapeHtml(LEVEL_LABELS[state.activeLevel] || state.activeLevel)}</strong>
+          <small class="en-muted">Bấm từ để tra nghĩa ở cột phải</small>
+        </div>
+        <div class="en-an-word-cloud">${chalHtml}</div>
+      </div>
+
+      <div class="en-an-section">
+        <div class="en-nb-header" style="margin-bottom:10px;">
+          <strong><i class="ri-mark-pen-line"></i> Văn bản đề kèm chú thích</strong>
+          <label class="en-pref-check" style="font-size:.82rem;">
+            <input type="checkbox" id="toggleGrammarNotesChk" ${state.showGrammarHints ? "checked" : ""}>
+            <span>Hiện chú thích ngữ pháp</span>
+          </label>
+        </div>
+        <div class="en-an-legend">
+          <span class="is-hard">■ Từ vượt trình độ / cần chú ý</span>
+          <span class="is-learning">■ Đang ôn trong Sổ tay</span>
+          <span class="is-mastered">■ Đã thuộc</span>
+        </div>
+        <div class="en-an-blocks">${blocksHtml}</div>
+      </div>
+    `;
+  }
+
+  pane.innerHTML = `
+    <div class="en-tool-topbar">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="en-nb-tab ${state.analyzerSource === "deck" ? "active" : ""}" data-ansrc="deck">
+          <i class="ri-folder-user-line"></i> Đề của tài khoản (${state.accountDecks.length})
+        </button>
+        <button type="button" class="en-nb-tab ${state.analyzerSource === "text" ? "active" : ""}" data-ansrc="text">
+          <i class="ri-file-text-line"></i> Dán nhanh văn bản
+        </button>
+      </div>
+      <button type="button" id="toggleQuickUploadBtn" class="${state.showDeckUploader ? "" : "ghost"}">
+        <i class="ri-upload-cloud-2-line"></i> + Tải đề Tiếng Anh lên
+      </button>
+    </div>
+
+    ${uploaderHtml}
+
+    ${
+      state.analyzerSource === "deck"
+        ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+             <select id="enAnalyzerDeckSelect" style="flex:1;min-width:220px;">${deckOptionsHtml}</select>
+           </div>`
+        : `<div style="margin-bottom:12px;">
+             <textarea id="enAnalyzerQuickText" rows="4" placeholder="Dán một đoạn văn hoặc câu hỏi Tiếng Anh bất kỳ để phân tích ngay theo trình độ ${escapeHtml(LEVEL_LABELS[state.activeLevel] || state.activeLevel)}...">${escapeHtml(state.analyzerQuickText)}</textarea>
+             <button type="button" id="runQuickTextAnalyzeBtn" style="margin-top:6px;"><i class="ri-sparkling-line"></i> Phân tích ngay</button>
+           </div>`
+    }
+
+    ${analysisHtml}
+  `;
+
+  bindClickableWordEvents(pane);
+
+  pane.querySelectorAll("[data-ansrc]").forEach((btn) => {
+    btn.onclick = () => {
+      state.analyzerSource = btn.dataset.ansrc;
+      renderEnglishAnalyzerTool(pane);
+    };
+  });
+
+  document.getElementById("toggleQuickUploadBtn").onclick = () => {
+    state.showDeckUploader = !state.showDeckUploader;
+    renderEnglishAnalyzerTool(pane);
+  };
+  document.getElementById("closeQuickUploadBtn")?.addEventListener("click", () => {
+    state.showDeckUploader = false;
+    renderEnglishAnalyzerTool(pane);
+  });
+  document.getElementById("openUploaderEmptyBtn")?.addEventListener("click", () => {
+    state.showDeckUploader = true;
+    renderEnglishAnalyzerTool(pane);
+  });
+
+  document.getElementById("enAnalyzerDeckSelect")?.addEventListener("change", (e) => {
+    state.selectedDeckId = e.target.value;
+    renderEnglishAnalyzerTool(pane);
+  });
+
+  const quickTextEl = document.getElementById("enAnalyzerQuickText");
+  quickTextEl?.addEventListener("input", () => {
+    state.analyzerQuickText = quickTextEl.value;
+  });
+  document.getElementById("runQuickTextAnalyzeBtn")?.addEventListener("click", () => {
+    renderEnglishAnalyzerTool(pane);
+  });
+
+  // Upload nhanh file .txt/.docx
+  const fileIn = document.getElementById("enQuickFileInput");
+  fileIn?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = file.name.toLowerCase().endsWith(".docx")
+        ? await extractDocxText(file)
+        : await file.text();
+      state.quickRawText = text;
+      if (!state.quickDeckTitle) {
+        state.quickDeckTitle = file.name.replace(/\.[^.]+$/, "");
+      }
+      renderEnglishAnalyzerTool(pane);
+    } catch (err) {
+      state.uploadStatusMsg = "Không đọc được tệp: " + err.message;
+      renderEnglishAnalyzerTool(pane);
+    }
+  });
+
+  const titleIn = document.getElementById("enQuickDeckTitle");
+  const rawIn = document.getElementById("enQuickRawInput");
+  titleIn?.addEventListener("input", () => { state.quickDeckTitle = titleIn.value; });
+  rawIn?.addEventListener("input", () => { state.quickRawText = rawIn.value; });
+
+  document.getElementById("enQuickSaveFastBtn")?.addEventListener("click", () => {
+    if (!state.quickRawText.trim()) {
+      state.uploadStatusMsg = "Vui lòng chọn tệp hoặc dán nội dung đề trước.";
+      renderEnglishAnalyzerTool(pane);
+      return;
+    }
+    saveEnglishQuickDeck({ title: state.quickDeckTitle, rawText: state.quickRawText, useAi: false });
+  });
+
+  document.getElementById("enQuickSaveAiBtn")?.addEventListener("click", () => {
+    if (!state.quickRawText.trim()) {
+      state.uploadStatusMsg = "Vui lòng chọn tệp hoặc dán nội dung đề trước.";
+      renderEnglishAnalyzerTool(pane);
+      return;
+    }
+    saveEnglishQuickDeck({ title: state.quickDeckTitle, rawText: state.quickRawText, useAi: true });
+  });
+
+  pane.querySelectorAll("[data-an-word]").forEach((btn) => {
+    btn.onclick = () => {
+      lookupWord(btn.dataset.anWord, { contextSentence: btn.dataset.anCtx || "" });
+    };
+  });
+
+  document.getElementById("toggleGrammarNotesChk")?.addEventListener("change", (e) => {
+    state.showGrammarHints = e.target.checked;
+    renderEnglishAnalyzerTool(pane);
+  });
+
+  document.getElementById("studyAnalyzedDeckBtn")?.addEventListener("click", () => {
+    if (!selectedDeck) return;
+    setActiveDeck(selectedDeck);
+    window.location.href = "./study.html";
+  });
+
+  document.getElementById("deleteAnalyzedDeckBtn")?.addEventListener("click", async () => {
+    if (!selectedDeck) return;
+    if (!confirm(`Xóa bộ đề "${selectedDeck.title}" khỏi tài khoản của bạn?`)) return;
+    await deleteAccountDeck(selectedDeck.id);
+    await fetchEnglishDecks();
+    renderCompactControlBar();
+    renderEnglishModeTabs();
+    renderEnglishAnalyzerTool(pane);
   });
 }

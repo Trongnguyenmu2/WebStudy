@@ -5,6 +5,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Đăng nhập - Study Web</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./account.css" />
   <link rel="stylesheet" href="../css/cta-button.css" />
 </head>
@@ -28,8 +31,9 @@
         <img src="../assets/logo.jpeg" alt="Study Web Logo" class="brand-badge" />
         <h1>Tạo tài khoản</h1>
         <span class="sub-hint">Lưu trữ đề thi & tài liệu học tập cá nhân</span>
-        <input type="text" id="regDisplayName" placeholder="Tên hiển thị (VD: Nguyễn)" />
-        <input type="text" id="regUsername" required placeholder="Tên đăng nhập..." />
+        <input type="text" id="regDisplayName" required minlength="2" maxlength="60" placeholder="Tên hiển thị (hỗ trợ tiếng Việt có dấu)" />
+        <input type="text" id="regUsername" required placeholder="Tên đăng nhập (không dấu, a-z, 0-9, _)" />
+        <small class="field-hint">Tên hiển thị dùng tiếng Việt có dấu; tên đăng nhập tự gợi ý không dấu để đăng nhập nhanh.</small>
         <input type="password" id="regPassword" required placeholder="Mật khẩu (tối thiểu 4 ký tự)..." />
         <button type="submit" id="regSubmitBtn">Đăng ký</button>
         <div class="msg" id="regMsg"></div>
@@ -167,7 +171,31 @@
       }
     };
 
-    // 6. Xử lý Đăng ký
+    // 6. Xử lý Đăng ký (hỗ trợ tên hiển thị tiếng Việt có dấu + tự gợi ý tên đăng nhập không dấu)
+    const regDisplayInput = document.getElementById("regDisplayName");
+    const regUserInput = document.getElementById("regUsername");
+    let usernameManuallyEdited = false;
+
+    function toAsciiUsername(text) {
+      return String(text || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "d")
+        .toLowerCase()
+        .replace(/[^a-z0-9_]+/g, "")
+        .slice(0, 24);
+    }
+
+    regUserInput.addEventListener("input", () => {
+      usernameManuallyEdited = regUserInput.value.trim().length > 0;
+    });
+
+    regDisplayInput.addEventListener("input", () => {
+      if (usernameManuallyEdited) return;
+      regUserInput.value = toAsciiUsername(regDisplayInput.value);
+    });
+
     const regMsg = document.getElementById("regMsg");
     const regSubmitBtn = document.getElementById("regSubmitBtn");
     document.getElementById("registerForm").onsubmit = async (e) => {
@@ -176,8 +204,8 @@
       regMsg.textContent = "Đang tạo tài khoản...";
       regSubmitBtn.disabled = true;
       try {
-        const d = document.getElementById("regDisplayName").value;
-        const u = document.getElementById("regUsername").value;
+        const d = regDisplayInput.value.trim();
+        const u = regUserInput.value.trim();
         const p = document.getElementById("regPassword").value;
         await registerUser(d, u, p);
         showSuccessAndRedirect("Tạo tài khoản thành công! Đang vào Study Web...");

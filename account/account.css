@@ -2,7 +2,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 body {
@@ -23,7 +23,7 @@ body {
   overflow: hidden;
   width: 820px;
   max-width: 100%;
-  min-height: 520px;
+  min-height: 550px;
   border: 1px solid #DBE2EF;
 }
 
@@ -103,6 +103,17 @@ form span.sub-hint {
   margin-bottom: 14px;
 }
 
+form small.field-hint {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: #4A607A;
+  margin: 2px 0 4px;
+  padding-left: 2px;
+}
+
 form input {
   background-color: #F9F7F7;
   border: 1px solid #DBE2EF;
@@ -130,7 +141,7 @@ button {
   font-size: 0.9rem;
   font-weight: 700;
   padding: 12px 42px;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   transition: transform 80ms ease-in, background-color 0.2s;
   cursor: pointer;

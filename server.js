@@ -7,11 +7,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
-import { GoogleGenAI, Type } from "@google/genai";
-
-const geminiClient = process.env.GEMINI_API_KEY
-  ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
-  : null;
+import { registerRecognizeRoute } from "./ai-recognizer.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -321,6 +317,20 @@ db.exec(`
     source TEXT NOT NULL DEFAULT 'upload',
     createdAt TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS user_decks (
+    id TEXT PRIMARY KEY,
+    ownerId TEXT NOT NULL,
+    subjectId TEXT NOT NULL DEFAULT 'general',
+    title TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'Chung',
+    questionCount INTEGER NOT NULL DEFAULT 0,
+    driveFileId TEXT NOT NULL DEFAULT '',
+    size INTEGER NOT NULL DEFAULT 0,
+    contentJson TEXT NOT NULL,
+    createdAt TEXT NOT NULL,
+    updatedAt TEXT NOT NULL
+  );
 `);
 
 // Nâng cấp ràng buộc CHECK của bảng accounts cũ (nếu trước đây chỉ cho phép 'admin', 'member')
@@ -349,10 +359,13 @@ if (accountsSchema?.sql && !accountsSchema.sql.includes("'pro'")) {
 }
 
 function getUserStorageStats(user) {
-  const row = db.get("SELECT COALESCE(SUM(size), 0) AS usedBytes FROM user_files WHERE ownerId = ?", [
+  const fileRow = db.get("SELECT COALESCE(SUM(size), 0) AS usedBytes FROM user_files WHERE ownerId = ?", [
     user.id,
   ]);
-  const usedBytes = Number(row?.usedBytes || 0);
+  const deckRow = db.get("SELECT COALESCE(SUM(size), 0) AS usedBytes FROM user_decks WHERE ownerId = ?", [
+    user.id,
+  ]);
+  const usedBytes = Number(fileRow?.usedBytes || 0) + Number(deckRow?.usedBytes || 0);
   const quotaBytes = getQuotaBytesForRole(user.role);
   const remainingBytes = quotaBytes === null ? null : Math.max(0, quotaBytes - usedBytes);
   return {
@@ -389,13 +402,19 @@ function verifyPassword(password, storedHash) {
   return false;
 }
 
-function sanitizeUser(row) {
+function getRootAdminId() {
+  const row = db.get("SELECT id FROM accounts WHERE role = 'admin' ORDER BY createdAt ASC, rowid ASC LIMIT 1");
+  return row?.id || null;
+}
+
+function sanitizeUser(row, rootAdminId = getRootAdminId()) {
   if (!row) return null;
   return {
     id: row.id,
     username: row.username,
     displayName: row.displayName,
     role: row.role,
+    isRootAdmin: row.id === rootAdminId && row.role === "admin",
     status: row.status,
     note: row.note || "",
     createdAt: row.createdAt,
@@ -595,7 +614,7 @@ app.get("/api/auth/me", (req, res) => {
 });
 
 app.post("/api/auth/register", (req, res) => {
-  const displayName = String(req.body?.displayName || "").trim();
+  const displayName = String(req.body?.displayName || "").normalize("NFC").trim();
   const username = String(req.body?.username || "").trim().toLowerCase();
   const password = String(req.body?.password || "");
 
@@ -681,7 +700,7 @@ app.post("/api/auth/logout", (req, res) => {
 });
 
 app.patch("/api/auth/profile", requireAuth, (req, res) => {
-  const displayName = String(req.body?.displayName || "").trim();
+  const displayName = String(req.body?.displayName || "").normalize("NFC").trim();
   if (!displayName || displayName.length < 2) {
     return res.status(400).json({ error: "Tên hiển thị phải có ít nhất 2 ký tự." });
   }
@@ -1090,10 +1109,247 @@ app.delete("/api/vocab/:id", requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
+// ===== 7C. API THƯ VIỆN BỘ ĐỀ RIÊNG THEO TÀI KHOẢN + ĐỒNG BỘ GOOGLE DRIVE (/api/decks/*) =====
+async function syncDeckJsonToUserStorage({ user, deckId, title, jsonString, existingDriveFileId = "" }) {
+  const buffer = Buffer.from(jsonString, "utf8");
+  const safeTitle = String(title || deckId)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .replace(/[^a-zA-Z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48) || deckId;
+  const fileName = `deck_${safeTitle}_${deckId}.json`;
+  const drive = getDriveService();
+
+  if (drive) {
+    try {
+      const userFolderId = await ensureUserDriveFolder(drive, user.id);
+      const media = {
+        mimeType: "application/json",
+        body: Readable.from(buffer),
+      };
+
+      if (existingDriveFileId && !existingDriveFileId.startsWith("local_")) {
+        await drive.files.update({
+          fileId: existingDriveFileId,
+          requestBody: { name: fileName },
+          media,
+        });
+        return { driveFileId: existingDriveFileId, size: buffer.length };
+      }
+
+      const created = await drive.files.create({
+        requestBody: {
+          name: fileName,
+          parents: [userFolderId],
+          appProperties: {
+            ownerId: String(user.id),
+            studyDeckId: String(deckId),
+          },
+        },
+        media,
+        fields: "id",
+      });
+      return { driveFileId: created.data.id, size: buffer.length };
+    } catch (err) {
+      console.warn("[Google Drive] Lỗi lưu bộ đề lên Drive, chuyển sang cache cục bộ:", err.message);
+    }
+  }
+
+  const userDeckDir = path.join(VAULT_CACHE_DIR, user.id, "decks");
+  if (!fs.existsSync(userDeckDir)) fs.mkdirSync(userDeckDir, { recursive: true });
+  fs.writeFileSync(path.join(userDeckDir, `${deckId}.json`), buffer);
+  return { driveFileId: `local_deck_${deckId}`, size: buffer.length };
+}
+
+function formatDeckRow(row) {
+  let parsed = {};
+  try {
+    parsed = JSON.parse(row.contentJson || "{}");
+  } catch {
+    parsed = {};
+  }
+  return {
+    id: row.id,
+    ownerId: row.ownerId,
+    subjectId: row.subjectId || parsed.subjectId || "general",
+    title: row.title,
+    category: row.category,
+    questions: Array.isArray(parsed.questions) ? parsed.questions : [],
+    questionCount: Number(row.questionCount || 0),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+app.get("/api/decks", requireAuth, (req, res) => {
+  const subjectFilter = String(req.query?.subject || "").trim().toLowerCase();
+  const rows = subjectFilter
+    ? db.all(
+        "SELECT * FROM user_decks WHERE ownerId = ? AND LOWER(subjectId) = ? ORDER BY updatedAt DESC",
+        [req.user.id, subjectFilter]
+      )
+    : db.all("SELECT * FROM user_decks WHERE ownerId = ? ORDER BY updatedAt DESC", [req.user.id]);
+
+  res.json({ decks: rows.map(formatDeckRow) });
+});
+
+app.post("/api/decks", requireAuth, async (req, res) => {
+  try {
+    const rawId = String(req.body?.id || "").trim();
+    const title = String(req.body?.title || "").normalize("NFC").trim() || "Bộ đề mới";
+    const category = String(req.body?.category || "").normalize("NFC").trim() || "Chung";
+    const subjectId = String(req.body?.subjectId || "general").trim().toLowerCase() || "general";
+    const questions = Array.isArray(req.body?.questions) ? req.body.questions : [];
+
+    if (questions.length === 0) {
+      return res.status(400).json({ error: "Bộ đề phải có ít nhất 1 câu hỏi." });
+    }
+
+    const existing = rawId
+      ? db.get("SELECT * FROM user_decks WHERE id = ? AND ownerId = ?", [rawId, req.user.id])
+      : null;
+
+    const deckId = existing ? existing.id : (rawId || `deck_${Date.now()}_${crypto.randomBytes(2).toString("hex")}`);
+    const nowIso = new Date().toISOString();
+    const createdAt = existing?.createdAt || req.body?.createdAt || nowIso;
+
+    const deckPayload = {
+      id: deckId,
+      subjectId,
+      title,
+      category,
+      questions,
+      createdAt,
+      updatedAt: nowIso,
+    };
+    const jsonString = JSON.stringify(deckPayload, null, 2);
+    const incomingBytes = Buffer.byteLength(jsonString, "utf8");
+    const deltaBytes = Math.max(0, incomingBytes - Number(existing?.size || 0));
+
+    const quotaError = checkUserQuota(req.user, deltaBytes);
+    if (quotaError) {
+      return res.status(413).json({ error: quotaError });
+    }
+
+    // Bộ đề đã nằm trong DB (contentJson) nên lưu DB và trả kết quả NGAY.
+    // Việc đẩy bản sao lên Google Drive chạy nền ở cuối route (không bắt người dùng chờ).
+    const synced = {
+      driveFileId: existing?.driveFileId || `local_deck_${deckId}`,
+      size: incomingBytes,
+    };
+
+    if (existing) {
+      db.run(
+        `UPDATE user_decks
+         SET subjectId = ?, title = ?, category = ?, questionCount = ?, driveFileId = ?, size = ?, contentJson = ?, updatedAt = ?
+         WHERE id = ? AND ownerId = ?`,
+        [
+          subjectId,
+          title,
+          category,
+          questions.length,
+          synced.driveFileId,
+          synced.size,
+          jsonString,
+          nowIso,
+          deckId,
+          req.user.id,
+        ]
+      );
+    } else {
+      db.run(
+        `INSERT INTO user_decks (id, ownerId, subjectId, title, category, questionCount, driveFileId, size, contentJson, createdAt, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          deckId,
+          req.user.id,
+          subjectId,
+          title,
+          category,
+          questions.length,
+          synced.driveFileId,
+          synced.size,
+          jsonString,
+          createdAt,
+          nowIso,
+        ]
+      );
+    }
+
+    const saved = db.get("SELECT * FROM user_decks WHERE id = ? AND ownerId = ?", [deckId, req.user.id]);
+    res.status(existing ? 200 : 201).json({
+      deck: formatDeckRow(saved),
+      storage: getUserStorageStats(req.user),
+    });
+
+    // ----- Chạy nền: đồng bộ bản sao lên Drive / cache cục bộ -----
+    const ownerId = req.user.id;
+    syncDeckJsonToUserStorage({
+      user: req.user,
+      deckId,
+      title,
+      jsonString,
+      existingDriveFileId: existing?.driveFileId || "",
+    })
+      .then((result) => {
+        const stillThere = db.get("SELECT id FROM user_decks WHERE id = ? AND ownerId = ?", [deckId, ownerId]);
+        if (!stillThere) {
+          // Bộ đề đã bị xóa trong lúc đang tải lên -> dọn tệp vừa tạo trên Drive
+          if (result.driveFileId && !result.driveFileId.startsWith("local_")) {
+            getDriveService()?.files.delete({ fileId: result.driveFileId }).catch(() => {});
+          }
+          return;
+        }
+        if (result.driveFileId !== synced.driveFileId || result.size !== synced.size) {
+          db.run("UPDATE user_decks SET driveFileId = ?, size = ? WHERE id = ? AND ownerId = ?", [
+            result.driveFileId,
+            result.size,
+            deckId,
+            ownerId,
+          ]);
+        }
+      })
+      .catch((err) => console.warn("[Deck] Đồng bộ nền thất bại:", err.message));
+  } catch (err) {
+    res.status(500).json({ error: "Không thể lưu bộ đề: " + err.message });
+  }
+});
+
+app.delete("/api/decks/:deckId", requireAuth, async (req, res) => {
+  try {
+    const row = db.get("SELECT * FROM user_decks WHERE id = ? AND ownerId = ?", [
+      req.params.deckId,
+      req.user.id,
+    ]);
+    if (!row) {
+      return res.status(404).json({ error: "Không tìm thấy bộ đề hoặc bạn không có quyền xóa bộ đề này." });
+    }
+
+    if (row.driveFileId && row.driveFileId.startsWith("local_")) {
+      const localPath = path.join(VAULT_CACHE_DIR, req.user.id, "decks", `${row.id}.json`);
+      if (fs.existsSync(localPath)) fs.unlinkSync(localPath);
+    } else if (row.driveFileId) {
+      const drive = getDriveService();
+      if (drive) {
+        await drive.files.delete({ fileId: row.driveFileId }).catch(() => {});
+      }
+    }
+
+    db.run("DELETE FROM user_decks WHERE id = ? AND ownerId = ?", [row.id, req.user.id]);
+    res.json({ ok: true, storage: getUserStorageStats(req.user) });
+  } catch (err) {
+    res.status(500).json({ error: "Lỗi khi xóa bộ đề: " + err.message });
+  }
+});
+
 // ===== 8. API QUẢN TRỊ ADMIN (/api/admin/*) =====
 app.get("/api/admin/users", requireAdmin, (req, res) => {
+  const rootAdminId = getRootAdminId();
   const rows = db.all("SELECT * FROM accounts ORDER BY createdAt ASC");
-  res.json({ users: rows.map(sanitizeUser) });
+  res.json({ users: rows.map((row) => sanitizeUser(row, rootAdminId)) });
 });
 
 app.patch("/api/admin/users/:id", requireAdmin, (req, res) => {
@@ -1104,8 +1360,13 @@ app.patch("/api/admin/users/:id", requireAdmin, (req, res) => {
     return res.status(400).json({ error: "Không thể tự thay đổi trạng thái hoặc vai trò của chính mình." });
   }
 
+  const rootAdminId = getRootAdminId();
+  if (target.id === rootAdminId) {
+    return res.status(403).json({ error: "Không thể chỉnh sửa trạng thái hoặc hạ quyền của Admin gốc (Admin đầu tiên)." });
+  }
+
   const nextStatus = req.body?.status !== undefined ? String(req.body.status) : target.status;
-  const nextNote = req.body?.note !== undefined ? String(req.body.note).trim() : target.note;
+  const nextNote = req.body?.note !== undefined ? String(req.body.note).normalize("NFC").trim() : target.note;
   const nextRole = req.body?.role !== undefined ? String(req.body.role) : target.role;
 
   if (!["active", "warning", "locked"].includes(nextStatus)) {
@@ -1113,6 +1374,9 @@ app.patch("/api/admin/users/:id", requireAdmin, (req, res) => {
   }
   if (!["admin", "pro", "member"].includes(nextRole)) {
     return res.status(400).json({ error: "Vai trò không hợp lệ (chỉ chấp nhận admin, pro, member)." });
+  }
+  if ((nextRole === "admin" || target.role === "admin") && req.user.id !== rootAdminId) {
+    return res.status(403).json({ error: "Chỉ Admin gốc (Admin đầu tiên) mới có quyền cấp hoặc thu hồi quyền Admin." });
   }
 
   db.run("UPDATE accounts SET status = ?, note = ?, role = ? WHERE id = ?", [
@@ -1127,7 +1391,7 @@ app.patch("/api/admin/users/:id", requireAdmin, (req, res) => {
   }
 
   const updated = db.get("SELECT * FROM accounts WHERE id = ?", [targetId]);
-  res.json({ user: sanitizeUser(updated) });
+  res.json({ user: sanitizeUser(updated, rootAdminId) });
 });
 
 app.post("/api/admin/users/:id/reset-password", requireAdmin, (req, res) => {
@@ -1140,6 +1404,11 @@ app.post("/api/admin/users/:id/reset-password", requireAdmin, (req, res) => {
   const target = db.get("SELECT id FROM accounts WHERE id = ?", [targetId]);
   if (!target) return res.status(404).json({ error: "Không tìm thấy tài khoản." });
 
+  const rootAdminId = getRootAdminId();
+  if (target.id === rootAdminId && req.user.id !== rootAdminId) {
+    return res.status(403).json({ error: "Không thể đặt lại mật khẩu của Admin gốc (Admin đầu tiên)." });
+  }
+
   const newHash = hashPassword(newPassword);
   db.run("UPDATE accounts SET passwordHash = ? WHERE id = ?", [newHash, targetId]);
   res.json({ ok: true });
@@ -1150,233 +1419,21 @@ app.delete("/api/admin/users/:id", requireAdmin, (req, res) => {
   if (targetId === req.user.id) {
     return res.status(400).json({ error: "Không thể tự xóa tài khoản Admin đang đăng nhập." });
   }
+  const rootAdminId = getRootAdminId();
+  if (targetId === rootAdminId) {
+    return res.status(403).json({ error: "Không thể xóa tài khoản Admin gốc (Admin đầu tiên)." });
+  }
 
   db.run("DELETE FROM sessions WHERE userId = ?", [targetId]);
   db.run("DELETE FROM user_files WHERE ownerId = ?", [targetId]);
+  db.run("DELETE FROM user_decks WHERE ownerId = ?", [targetId]);
+  db.run("DELETE FROM user_vocab WHERE ownerId = ?", [targetId]);
   db.run("DELETE FROM accounts WHERE id = ?", [targetId]);
   res.json({ ok: true });
 });
 
-// ===== 9. API AI TỰ GIẢI & CHUẨN HÓA ĐỀ THI (STREAMING TIẾN ĐỘ) =====
-const SOLVED_EXAM_SCHEMA = {
-  type: Type.OBJECT,
-  properties: {
-    suggestedTitle: {
-      type: Type.STRING,
-      description: "Tên bộ đề ngắn gọn gợi ý từ nội dung tài liệu"
-    },
-    suggestedCategory: {
-      type: Type.STRING,
-      description: "Tên môn học ngắn gọn (VD: Xác suất thống kê, CTDL, Tiếng Anh, C++)"
-    },
-    solvedItems: {
-      type: Type.ARRAY,
-      description: "Danh sách từng câu hỏi đã giải để hiển thị kiểm tra và chỉnh sửa",
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          number: { type: Type.INTEGER, description: "Số thứ tự câu hỏi" },
-          question: { type: Type.STRING, description: "Nội dung câu hỏi (kèm dữ kiện bảng/đề chung nếu có)" },
-          options: {
-            type: Type.ARRAY,
-            items: { type: Type.STRING },
-            description: "Các phương án trả lời (bỏ tiền tố A., B., C., D.)"
-          },
-          correctAnswer: {
-            type: Type.STRING,
-            description: "Nội dung đáp án đúng, khớp 100% với 1 phần tử trong options"
-          },
-          explanation: {
-            type: Type.STRING,
-            description: "Giải thích ngắn gọn bằng tiếng Việt (kèm công thức/bước tính chính)"
-          }
-        },
-        required: ["number", "question", "options", "correctAnswer", "explanation"]
-      }
-    },
-    formattedText: {
-      type: Type.STRING,
-      description: "Toàn bộ bộ đề đã giải đáp án và giải thích, định dạng tuân thủ 100% templates trong form.json"
-    }
-  },
-  required: ["suggestedTitle", "suggestedCategory", "solvedItems", "formattedText"]
-};
-
-// Nhận biết lỗi quá tải/giới hạn của Gemini để thử lại
-function isOverloadedAiError(err) {
-  const msg = String(err?.message || "");
-  return err?.status === 503 || err?.status === 429 || /UNAVAILABLE|high demand|overloaded|RESOURCE_EXHAUSTED/i.test(msg);
-}
-
-// Lấy danh sách model Flash thật sự được key của bạn hỗ trợ, tránh đoán sai tên model
-let cachedModelNames = null;
-async function getCandidateModels() {
-  if (process.env.GEMINI_MODEL) return [process.env.GEMINI_MODEL];
-  if (cachedModelNames) return cachedModelNames;
-
-  try {
-    const names = [];
-    const pager = await geminiClient.models.list();
-    for await (const m of pager) {
-      const name = String(m.name || "").replace(/^models\//, "");
-      const actions = m.supportedActions || m.supported_actions || [];
-      const isFlash = /flash/i.test(name) && !/image|tts|live|embedding|audio/i.test(name);
-      if (isFlash && actions.includes("generateContent")) names.push(name);
-    }
-    if (names.length > 0) {
-      // Ưu tiên bản có số phiên bản mới hơn (ví dụ 3.x trước 2.x)
-      names.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-      cachedModelNames = names.slice(0, 3);
-      console.log("[Gemini] Model Flash khả dụng:", cachedModelNames.join(", "));
-      return cachedModelNames;
-    }
-  } catch (err) {
-    console.warn("[Gemini] Không lấy được danh sách model:", err.message);
-  }
-  return ["gemini-2.5-flash"];
-}
-
-// Đổi lỗi kỹ thuật thành thông báo tiếng Việt dễ hiểu cho người dùng
-function friendlyAiError(err) {
-  if (isOverloadedAiError(err)) {
-    return "Máy chủ AI đang quá tải lúc này. Hệ thống đã thử lại nhiều lần nhưng chưa được. Bạn đợi vài phút rồi bấm giải lại nhé.";
-  }
-  const msg = String(err?.message || "");
-  if (err?.status === 404 || /not found|not supported for generateContent/i.test(msg)) {
-    return "Model AI không còn khả dụng với khóa API hiện tại. Kiểm tra lại GEMINI_API_KEY hoặc đặt GEMINI_MODEL trong .env.";
-  }
-  return msg.slice(0, 300) || "AI không thể xử lý tệp đề này. Vui lòng thử lại.";
-}
-
-app.post("/api/ai/format-exam", async (req, res) => {
-  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
-  res.setHeader("Cache-Control", "no-cache, no-transform");
-  res.setHeader("Connection", "keep-alive");
-  res.flushHeaders?.();
-
-  const sendEvent = (payload) => {
-    res.write(`data: ${JSON.stringify(payload)}\n\n`);
-  };
-
-  try {
-    if (!geminiClient) {
-      sendEvent({
-        type: "error",
-        error: "Máy chủ chưa có GEMINI_API_KEY trong tệp .env. Hãy thêm khóa và khởi động lại server."
-      });
-      return res.end();
-    }
-
-    const {
-      rawText = "",
-      fileBase64 = "",
-      mimeType = "",
-      templates = null
-    } = req.body || {};
-
-    if (!String(rawText).trim() && !fileBase64) {
-      sendEvent({ type: "error", error: "Vui lòng tải tệp đề hoặc dán nội dung câu hỏi trước." });
-      return res.end();
-    }
-
-    const templateGuide = templates
-      ? `\n\nQUY TẮC ĐỊNH DẠNG BẮT BUỘC (từ form.json):\n${JSON.stringify(templates, null, 2)}\n\nXuất trường 'formattedText' tuân thủ chính xác các ký hiệu phân tách của templates ở trên.`
-      : "";
-
-    const prompt = [
-      "Bạn là chuyên gia giải đề và biên soạn ngân hàng câu hỏi cho Study Web.",
-      "Nhiệm vụ:",
-      "1. Đọc toàn bộ câu hỏi từ văn bản hoặc tệp đính kèm (PDF, ảnh chụp đề thi, tài liệu).",
-      "2. Nếu nhiều câu dùng chung một bảng số liệu hoặc đề bài chung phía trên, hãy tóm tắt ngắn gọn dữ kiện đó vào đầu mỗi câu để khi trộn đề người học vẫn đủ số liệu làm bài.",
-      "3. Tự tính toán và giải chính xác từng câu chưa có đáp án.",
-      "4. Điền đáp án đúng vào 'correctAnswer' (trùng khớp 100% với một phần tử trong 'options') và viết lời giải thích ngắn gọn bằng tiếng Việt vào 'explanation'.",
-      "5. Trong 'formattedText', xuất đúng định dạng hệ thống yêu cầu, không kèm dấu ``` markdown thừa.",
-      templateGuide
-    ].join("\n");
-
-    const parts = [{ text: prompt }];
-    if (fileBase64 && mimeType) {
-      parts.push({ inlineData: { data: fileBase64, mimeType } });
-    }
-    if (String(rawText).trim()) {
-      parts.push({ text: `Nội dung đề cần xử lý:\n${String(rawText).trim()}` });
-    }
-
-    sendEvent({ type: "progress", count: 0, current: 0, chars: 0, stage: "Đang gửi tệp cho AI..." });
-
-    const candidateModels = await getCandidateModels();
-    let stream = null;
-    let lastModelErr = null;
-
-    // Gặp lỗi quá tải (503/429) thì thử lại tối đa 4 lần cho mỗi model, cách nhau tăng dần (5s, 10s, 15s)
-    outer: for (const modelName of candidateModels) {
-      for (let attempt = 1; attempt <= 4; attempt++) {
-        try {
-          stream = await geminiClient.models.generateContentStream({
-            model: modelName,
-            contents: parts,
-            config: {
-              responseMimeType: "application/json",
-              responseSchema: SOLVED_EXAM_SCHEMA,
-              temperature: 0.2
-            }
-          });
-          break outer;
-        } catch (mErr) {
-          lastModelErr = mErr;
-          if (!isOverloadedAiError(mErr) || attempt === 4) break;
-          sendEvent({
-            type: "progress", count: 0, current: 0, chars: 0,
-            stage: `AI đang quá tải, thử lại lần ${attempt + 1}...`
-          });
-          await new Promise((resolve) => setTimeout(resolve, attempt * 5000));
-        }
-      }
-    }
-
-    if (!stream) {
-      throw lastModelErr || new Error("Không kết nối được tới model Gemini.");
-    }
-
-    let fullText = "";
-    let lastCount = 0;
-    let lastNumber = 0;
-
-    for await (const chunk of stream) {
-      const piece = chunk.text || "";
-      fullText += piece;
-
-      // Số câu đã hoàn thành (đếm trường explanation) và số thứ tự câu đang được giải
-      const currentCount = (fullText.match(/"explanation"\s*:/g) || []).length;
-      const numbers = [...fullText.matchAll(/"number"\s*:\s*(\d+)/g)];
-      const currentNumber = numbers.length ? Number(numbers[numbers.length - 1][1]) : lastNumber;
-      lastCount = currentCount;
-      lastNumber = currentNumber;
-
-      // Gửi mỗi khi nhận được dữ liệu mới để giao diện không bị đứng ở 0
-      sendEvent({
-        type: "progress",
-        count: lastCount,
-        current: lastNumber,
-        chars: fullText.length,
-        stage: lastNumber > 0 ? `Đang giải câu ${lastNumber}...` : "AI đang đọc và phân tích đề..."
-      });
-    }
-
-    sendEvent({ type: "progress", count: lastCount, current: lastNumber, chars: fullText.length, stage: "Đang hoàn tất kết quả..." });
-
-    const parsed = JSON.parse(fullText || "{}");
-    sendEvent({ type: "done", data: parsed });
-    res.end();
-  } catch (err) {
-    console.error("[AI Format Exam Error]:", err);
-    sendEvent({
-      type: "error",
-      error: friendlyAiError(err)
-    });
-    res.end();
-  }
-});
+// ===== 9. API AI NHẬN DIỆN & PHÂN LOẠI CÂU HỎI (chỉ phân loại, không giải đáp) =====
+registerRecognizeRoute(app);
 
 app.use(express.static(__dirname, { index: "index.html" }));
 

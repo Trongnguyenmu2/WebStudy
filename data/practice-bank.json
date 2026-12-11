@@ -140,8 +140,16 @@
         }
       ],
       "options": [
-        { "id": "en_vocab_hub", "label": "Từ vựng (Học & Ôn)", "icon": "ri-book-open-line" },
-        { "id": "en_skills_hub", "label": "4 Kỹ năng (Nghe · Nói · Đọc · Viết)", "icon": "ri-apps-2-line" }
+        {
+          "id": "en_vocab_hub",
+          "label": "Từ vựng (Học & Ôn)",
+          "icon": "ri-book-open-line"
+        },
+        {
+          "id": "en_skills_hub",
+          "label": "4 Kỹ năng (Nghe · Nói · Đọc · Viết)",
+          "icon": "ri-apps-2-line"
+        }
       ]
     },
     {
@@ -358,7 +366,12 @@
         "title": "Viết đoạn ngắn về thói quen học tiếng Anh",
         "prompt": "Write 3–4 sentences describing how you practice English every week and which skill you want to improve most.",
         "minWords": 25,
-        "suggestedWords": ["practice", "schedule", "improve", "vocabulary"],
+        "suggestedWords": [
+          "practice",
+          "schedule",
+          "improve",
+          "vocabulary"
+        ],
         "sampleAnswer": "I usually follow a simple study schedule to practice English four times a week. Every evening, I learn new vocabulary with flashcards and listen to short dialogues. Right now, I want to improve my speaking confidence.",
         "sampleVi": "Tôi thường theo một lịch học đơn giản để luyện tiếng Anh bốn lần một tuần. Mỗi tối, tôi học từ vựng mới bằng thẻ ghi nhớ và nghe các đoạn hội thoại ngắn. Hiện tại, tôi muốn cải thiện sự tự tin khi nói."
       },
@@ -367,7 +380,12 @@
         "title": "Nêu quan điểm về làm việc nhóm trực tuyến",
         "prompt": "Write a short paragraph (50–80 words) discussing one advantage and one challenge of collaborating online with teammates.",
         "minWords": 45,
-        "suggestedWords": ["collaborate", "efficient", "communication", "challenge"],
+        "suggestedWords": [
+          "collaborate",
+          "efficient",
+          "communication",
+          "challenge"
+        ],
         "sampleAnswer": "Collaborating online allows teammates to work together efficiently regardless of their physical location. Digital tools make sharing documents fast and transparent. However, a common challenge is miscommunication when messages lack tone, so teams still need regular voice check-ins.",
         "sampleVi": "Cộng tác trực tuyến cho phép các thành viên làm việc nhóm hiệu quả bất kể vị trí địa lý. Các công cụ số giúp chia sẻ tài liệu nhanh chóng và minh bạch. Tuy nhiên, một thách thức phổ biến là hiểu nhầm khi tin nhắn thiếu ngữ điệu, vì vậy các nhóm vẫn cần trao đổi trực tiếp định kỳ."
       },
@@ -376,7 +394,12 @@
         "title": "Lập luận học thuật về ứng dụng AI trong giáo dục",
         "prompt": "Write an analytical paragraph (70–100 words) evaluating how AI tools affect students' critical thinking skills.",
         "minWords": 65,
-        "suggestedWords": ["comprehensive", "substantiate", "critical", "evaluate"],
+        "suggestedWords": [
+          "comprehensive",
+          "substantiate",
+          "critical",
+          "evaluate"
+        ],
         "sampleAnswer": "AI tutoring systems can offer comprehensive explanations tailored to individual learning paces, thereby accelerating conceptual understanding. Nevertheless, over-reliance on automated answers risks eroding students' capacity to evaluate sources independently. To preserve critical thinking, learners must treat AI outputs as preliminary drafts and substantiate every conclusion through primary academic evidence.",
         "sampleVi": "Các hệ thống gia sư AI có thể cung cấp lời giải thích toàn diện phù hợp với tốc độ học của từng cá nhân, qua đó thúc đẩy việc nắm bắt khái niệm. Tuy nhiên, sự phụ thuộc quá mức vào câu trả lời tự động có nguy cơ làm suy giảm khả năng tự đánh giá nguồn tin của người học. Để duy trì tư duy phản biện, người học cần xem phản hồi từ AI như bản nháp ban đầu và chứng minh mọi kết luận bằng bằng chứng học thuật gốc."
       }
@@ -444,6 +467,50 @@
           {
             "input": "12",
             "expected": "NO"
+          }
+        ]
+      },
+      {
+        "title": "CTDL - Đề 1: Cây tìm kiếm nhị phân số thực (Con trỏ)",
+        "language": "cpp",
+        "prompt": "Cài đặt Cây tìm kiếm nhị phân (BST) lưu số thực bằng con trỏ:\n- Câu 1: Nhập n và n số thực vào BST, in danh sách tăng dần (LNR).\n- Câu 2: Nhập số thực X, đếm số nút có giá trị >= X.\n- Câu 3: Nhập số thực Y, kiểm tra Y là nút lá ('Y la nut la'), không phải lá ('Y khong la la'), hay không có trên cây ('Y khong co tren cay').",
+        "starterCode": "#include <iostream>\nusing namespace std;\n\nstruct Node {\n    double data;\n    Node* left;\n    Node* right;\n};\n\nNode* createNode(double x) {\n    return new Node{x, nullptr, nullptr};\n}\n\n// === PHẦN CẦN VIẾT THÊM (20%) ===\n// 1. Chèn số thực x vào cây BST\nNode* insertNode(Node* root, double x) {\n    // TODO: Viết code chèn vào nhánh trái/phải\n    return root;\n}\n\n// 2. Duyệt cây theo thứ tự LNR (tăng dần), in các số cách nhau 1 dấu cách\nvoid printInOrder(Node* root, bool& first) {\n    // TODO: L -> N -> R\n}\n\n// 3. Đếm số nút có giá trị >= x\nint countGE(Node* root, double x) {\n    // TODO: Đếm đệ quy\n    return 0;\n}\n\n// 4. Kiểm tra y: trả về 1 (nút lá), 0 (không là lá), -1 (không có)\nint checkLeaf(Node* root, double y) {\n    // TODO: Tìm y và kiểm tra left == nullptr && right == nullptr\n    return -1;\n}\n// ================================\n\nint main() {\n    int n;\n    if (!(cin >> n)) return 0;\n    Node* root = nullptr;\n    for (int i = 0; i < n; i++) {\n        double val;\n        cin >> val;\n        root = insertNode(root, val);\n    }\n    double x, y;\n    cin >> x >> y;\n\n    bool first = true;\n    printInOrder(root, first);\n    cout << \"\\n\";\n    cout << \"So nut >= \" << x << \" la: \" << countGE(root, x) << \"\\n\";\n\n    int res = checkLeaf(root, y);\n    if (res == 1) cout << y << \" la nut la\\n\";\n    else if (res == 0) cout << y << \" khong la la\\n\";\n    else cout << y << \" khong co tren cay\\n\";\n    return 0;\n}",
+        "testCases": [
+          {
+            "input": "9\n-10 12.5 6 -20.2 32 27.3 10 8 -15.5\n13 8",
+            "expected": "-20.2 -15.5 -10 6 8 10 12.5 27.3 32\nSo nut >= 13 la: 2\n8 la nut la"
+          },
+          {
+            "input": "9\n-10 12.5 6 -20.2 32 27.3 10 8 -15.5\n13 6",
+            "expected": "-20.2 -15.5 -10 6 8 10 12.5 27.3 32\nSo nut >= 13 la: 2\n6 khong la la"
+          },
+          {
+            "input": "9\n-10 12.5 6 -20.2 32 27.3 10 8 -15.5\n13 20",
+            "expected": "-20.2 -15.5 -10 6 8 10 12.5 27.3 32\nSo nut >= 13 la: 2\n20 khong co tren cay"
+          },
+          {
+            "input": "1\n5.5\n5.5 5.5",
+            "expected": "5.5\nSo nut >= 5.5 la: 1\n5.5 la nut la"
+          }
+        ]
+      },
+      {
+        "title": "CTDL - Đề 2: Danh sách liên kết quản lý dòng văn bản (Con trỏ)",
+        "language": "cpp",
+        "prompt": "Dùng danh sách liên kết đơn (mỗi Node chứa 1 ký tự char) quản lý dòng văn bản L:\n- Câu 1: Nhập chuỗi ký tự đưa vào L và in dòng văn bản L ra màn hình.\n- Câu 2: Đếm số từ có trong dòng văn bản L.\n- Câu 3: Xóa ký tự nguyên âm đầu tiên (a, e, i, o, u - cả hoa và thường) trong L và in lại L.",
+        "starterCode": "#include <iostream>\n#include <string>\n#include <cctype>\nusing namespace std;\n\nstruct Node {\n    char ch;\n    Node* next;\n};\n\nvoid appendChar(Node*& head, Node*& tail, char c) {\n    Node* p = new Node{c, nullptr};\n    if (!head) head = tail = p;\n    else { tail->next = p; tail = p; }\n}\n\nvoid printList(Node* head) {\n    for (Node* p = head; p != nullptr; p = p->next) cout << p->ch;\n    cout << \"\\n\";\n}\n\n// === PHẦN CẦN VIẾT THÊM (20%) ===\n// 1. Đếm số từ trong danh sách liên kết\nint countWords(Node* head) {\n    // TODO: Gợi ý dùng biến cờ inWord khi gặp ký tự khác khoảng trắng\n    return 0;\n}\n\n// 2. Xóa ký tự nguyên âm đầu tiên (a, e, i, o, u - hoa/thường)\nvoid removeFirstVowel(Node*& head) {\n    // TODO: Dùng 2 con trỏ prev và cur để nối lại danh sách và delete cur\n}\n// ================================\n\nint main() {\n    string s;\n    getline(cin, s);\n    Node *head = nullptr, *tail = nullptr;\n    for (char c : s) appendChar(head, tail, c);\n\n    printList(head);\n    cout << \"So tu la: \" << countWords(head) << \"\\n\";\n    removeFirstVowel(head);\n    printList(head);\n    return 0;\n}",
+        "testCases": [
+          {
+            "input": "Khao cac ban",
+            "expected": "Khao cac ban\nSo tu la: 3\nKho cac ban"
+          },
+          {
+            "input": "Anh em",
+            "expected": "Anh em\nSo tu la: 2\nnh em"
+          },
+          {
+            "input": "bcdfg",
+            "expected": "bcdfg\nSo tu la: 1\nbcdfg"
           }
         ]
       }

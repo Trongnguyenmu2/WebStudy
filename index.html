@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&family=Newsreader:wght@300;400&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="./css/style.css">
   <link rel="stylesheet" href="./css/cta-button.css" />
@@ -69,7 +69,7 @@
           <ol class="ae-steps">
             <li>
               <div><strong>Thêm đề</strong>
-                <p>Dán câu hỏi hoặc tải tệp (.pdf, .docx, .txt, ảnh) — AI tự giải đáp án.</p>
+                <p>Dán câu hỏi hoặc tải tệp (.pdf, .docx, .txt, ảnh).</p>
               </div><span>001</span>
             </li>
             <li>
@@ -113,11 +113,11 @@
       </div>
     </section>
 
-    <!-- TRANG 2: THÊM ĐỀ (AI TỰ GIẢI & CHUẨN HÓA) -->
+    <!-- TRANG 2: THÊM ĐỀ (AI NHẬN DIỆN & PHÂN LOẠI) -->
     <section class="view" id="viewAdd">
       <div class="ae-pagehead">
         <h1>Thêm đề</h1>
-        <p>Tải tệp đề (.pdf, .docx, .txt, ảnh chụp đề) hoặc dán câu hỏi chưa có đáp án — AI sẽ tự giải và đưa vào đúng định dạng làm bài.</p>
+        <p>Tải tệp đề (.pdf, .docx, .txt, ảnh chụp đề) hoặc dán câu hỏi. tool nhận diện dạng từng câu và chép lại đề; đáp án và giải thích chỉ lấy từ những gì đề đã ghi.</p>
       </div>
       <div class="two">
         <div class="card">
@@ -128,28 +128,32 @@
             <button type="button" id="clearFileBtn" class="ghost" style="padding:3px 8px;font-size:0.78rem;">Bỏ tệp</button>
           </div>
 
-          <textarea id="rawInput" rows="8" placeholder="Dán nội dung câu hỏi vào đây (có thể chưa có đáp án) hoặc chọn tệp đề ở phía trên..."></textarea>
+          <textarea id="rawInput" rows="8" placeholder="Dán nội dung câu hỏi vào đây hoặc chọn tệp đề ở phía trên..."></textarea>
 
           <div class="field-row">
             <input type="text" id="deckTitle" placeholder="Tên bộ đề (VD: Con trỏ C++)">
-            <input type="text" id="deckCategory" placeholder="Môn học (VD: C++)">
+            <input type="text" id="deckCategory" placeholder="Môn học / Nhãn (VD: C++)">
+          </div>
+          <div style="margin-top:8px;">
+            <select id="deckSubject" title="Phân loại theo môn thực hành"></select>
           </div>
 
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
-            <button type="button" id="aiSolveBtn" class="ae-btn">
-              <i class="ri-sparkling-2-line"></i> AI tự giải &amp; chuẩn hóa đề
+            <button type="button" id="createDeckBtn" class="ae-btn">
+              <i class="ri-sparkling-2-line"></i> Chuẩn hóa & lưu
             </button>
-            <button type="button" id="createDeckBtn" class="ae-btn" style="background:#fff;color:#000;border:1px solid var(--line);">
-              Phân tích &amp; lưu vào thư viện
+            <button type="button" id="aiSolveBtn" class="ae-btn" style="background:#111827;color:#fff;border:1px solid #1f2937;display:inline-flex;align-items:center;gap:6px;">
+              <i class="ri-flashlight-line"></i> Giải đề tự động
+              <span style="font-size:0.72rem;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.18);color:#fbbf24;border:1px solid rgba(251,191,36,0.4);font-weight:600;">Đang phát triển</span>
             </button>
           </div>
           <div id="aiStatusMsg" style="margin-top:10px;font-size:0.86rem;"></div>
         </div>
 
         <div class="card">
-          <h2>Xem trước đáp án &amp; giải thích</h2>
+          <h2>Kiểm tra dạng câu &amp; đáp án</h2>
           <div id="previewOutput" style="max-height:400px;overflow-y:auto;font-size:0.9rem;color:#4b5262;">
-            Chưa có dữ liệu xem trước. Hãy tải tệp đề hoặc dán câu hỏi rồi bấm <strong>AI tự giải &amp; chuẩn hóa đề</strong>.
+            Chưa có dữ liệu xem trước. Tải tệp hoặc dán câu hỏi, rồi bấm <strong>Chuẩn hóa và lưu</strong>.
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
             <button type="button" id="saveSolvedDeckBtn" class="ae-btn" style="display:none;">

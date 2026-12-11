@@ -3,8 +3,8 @@
    Link SAU style.css và cta-button.css
    ========================================================= */
 body.ae {
-  --serif: "Newsreader", Georgia, serif;
-  --sans: "Inter", var(--font);
+  --serif: "Lora", Georgia, serif;
+  --sans: "Be Vietnam Pro", var(--font);
   --mono-ae: "JetBrains Mono", Consolas, monospace;
   --sky-a: #a8cbf2; --sky-b: #d3e5fa; --sky-c: #fbefdc;
   --paper: #f8f9fc; --line: #dfe2ea;
@@ -18,7 +18,7 @@ body.ae {
 .ae-btn {
   display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; margin: 0;
   background: #000; color: #fff; border: 0; border-radius: 3px;
-  font: 500 .78rem var(--mono-ae); text-decoration: none; cursor: pointer;
+  font: 600 .82rem var(--sans); text-decoration: none; cursor: pointer;
   transition: background .15s;
 }
 .ae-btn::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
@@ -44,8 +44,8 @@ body.ae main.ae-main { margin: 0; max-width: none; padding: 0 clamp(12px, 2.2vw,
   padding: clamp(40px, 7vw, 84px) clamp(14px, 4vw, 40px) 0; text-align: center;
   background: linear-gradient(180deg, var(--sky-a) 0%, var(--sky-b) 55%, var(--sky-c) 100%);
 }
-.ae-hero h1 { font: 500 clamp(2.1rem, 5.4vw, 3.9rem)/1.04 var(--sans); letter-spacing: -.035em; margin: 0 auto 14px; }
-.ae-hero h1 .serif { font-family: var(--serif); font-weight: 300; letter-spacing: -.02em; }
+.ae-hero h1 { font: 600 clamp(2.1rem, 5.4vw, 3.9rem)/1.08 var(--sans); letter-spacing: -.03em; margin: 0 auto 14px; }
+.ae-hero h1 .serif { font-family: var(--serif); font-weight: 400; letter-spacing: -.015em; }
 .ae-hero > p { max-width: 520px; margin: 0 auto 22px; font-size: .95rem; color: #1d2430; }
 .ae-cta-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
@@ -69,9 +69,9 @@ body.ae #deckSearchInput:focus { border-color: #000 !important; box-shadow: none
 .ae .grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .ae .deck, .ae .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: none; }
 .ae .deck:hover { transform: none; border-color: #000; box-shadow: none; }
-.ae .deck h2 { font: 500 1rem var(--sans); letter-spacing: -.01em; }
-.ae .chip { background: var(--yellow); color: var(--olive); border-radius: 3px; font: 500 .7rem var(--mono-ae); text-transform: none; letter-spacing: 0; }
-.ae .row button:first-child { background: #000; color: #fff; border-radius: 3px; font: 500 .76rem var(--mono-ae); }
+.ae .deck h2 { font: 600 1rem var(--sans); letter-spacing: -.01em; }
+.ae .chip { background: var(--yellow); color: var(--olive); border-radius: 3px; font: 600 .72rem var(--sans); text-transform: none; letter-spacing: 0; }
+.ae .row button:first-child { background: #000; color: #fff; border-radius: 3px; font: 600 .8rem var(--sans); }
 .ae .row button:first-child:hover { background: var(--blue); }
 .ae .del { background: transparent; color: #b42318; border: 1px solid var(--line); border-radius: 3px; }
 .ae .del:hover { background: #b42318; color: #fff; }
@@ -238,12 +238,12 @@ body.ae .ai-q-review-head {
 }
 
 body.ae .ai-q-del-btn {
-  padding: 3px 8px;
+  padding: 4px 9px;
   border-radius: 5px;
   background: #fdf1f0;
   color: #b42318;
   border: 1px solid #fca5a5;
-  font: 500 0.74rem var(--mono-ae);
+  font: 600 0.76rem var(--sans);
   cursor: pointer;
 }
 
